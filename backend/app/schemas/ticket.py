@@ -24,6 +24,8 @@ class TicketResponse(TicketBase):
     ticket_code: str
     requester_id: str
     assigned_agent_id: str | None = None
+    category_name: str | None = None
+    requester_name: str | None = None
     
     ai_suggested_priority: str | None = None
     ai_confidence_score: float | None = None

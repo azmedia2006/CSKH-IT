@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     AI_FALLBACK_PRIORITY: str = "P3"
     AI_CONFIDENCE_THRESHOLD: float = 0.4
 
+    # SMTP Mail (Gmail)
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_FROM_EMAIL: str | None = None
+    SMTP_FROM_NAME: str = "IT Service Desk"
+    SMTP_TLS: bool = True
+
     # CORS
     CORS_ORIGINS: List[str] = ["http://localhost:5173", "http://localhost:3000"]
 

@@ -6,35 +6,35 @@
 
 @layer base {
   :root {
-    --background: 224 71% 4%;
-    --foreground: 213 31% 91%;
+    --background: 210 40% 98%;      /* Soft Slate-50 (#f8fafc) */
+    --foreground: 222 47% 11%;       /* Slate-900 (#0f172a) */
 
-    --card: 224 71% 7%;
-    --card-foreground: 213 31% 91%;
- 
-    --popover: 224 71% 7%;
-    --popover-foreground: 213 31% 91%;
- 
-    --primary: 250 89% 65%;
+    --card: 0 0% 100%;               /* Pure White (#ffffff) */
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 243 75% 59%;          /* Modern Indigo (#4f46e5) */
     --primary-foreground: 0 0% 100%;
- 
-    --secondary: 222 47% 11%;
-    --secondary-foreground: 213 31% 91%;
- 
-    --muted: 223 47% 11%;
-    --muted-foreground: 215 20% 65%;
- 
-    --accent: 250 89% 65%;
+
+    --secondary: 210 40% 96%;        /* Slate-100 (#f1f5f9) */
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%; /* Slate-500 (#64748b) */
+
+    --accent: 243 75% 59%;
     --accent-foreground: 0 0% 100%;
- 
+
     --destructive: 350 89% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 216 34% 17%;
-    --input: 216 34% 17%;
-    --ring: 250 89% 65%;
- 
-    --radius: 1rem;
+    --border: 214 32% 91%;          /* Slate-200 (#e2e8f0) */
+    --input: 214 32% 91%;
+    --ring: 243 75% 59%;
+
+    --radius: 0.625rem;
 
     /* Status Colors */
     --status-new: 217 91% 60%;
@@ -51,6 +51,8 @@
     @apply bg-background text-foreground;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     letter-spacing: -0.01em;
+    background-color: #f8fafc;
+    color: #0f172a;
   }
 
   code, pre {
@@ -58,38 +60,36 @@
   }
 }
 
-/* Glassmorphism Utilities */
+/* Modern Light Glassmorphism & Card Utilities */
 .glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
 }
 
 .glass-card {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
 }
 
 .glass-card-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .glass-card-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(99, 102, 241, 0.3);
-  box-shadow: 0 12px 30px -10px rgba(99, 102, 241, 0.15);
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.06);
 }
 
 /* Subtle Animated Glow */
 .glow-primary {
-  box-shadow: 0 0 35px -5px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 0 35px -5px rgba(99, 102, 241, 0.18);
 }
 
 .glow-accent {
-  box-shadow: 0 0 35px -5px rgba(168, 85, 247, 0.35);
+  box-shadow: 0 0 35px -5px rgba(168, 85, 247, 0.18);
 }
 
 /* Custom Sleek Scrollbar */
@@ -101,9 +101,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(148, 163, 184, 0.4);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(100, 116, 139, 0.6);
 }

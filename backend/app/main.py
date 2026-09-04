@@ -23,8 +23,18 @@ app = FastAPI(
     lifespan=lifespan,
     openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
     docs_url=f"{settings.API_V1_PREFIX}/docs",
-    redoc_url=f"{settings.API_V1_PREFIX}/redoc",
+    redoc_url=None,
 )
+
+from fastapi.openapi.docs import get_redoc_html
+
+@app.get(f"{settings.API_V1_PREFIX}/redoc", include_in_schema=False)
+async def redoc_html():
+    return get_redoc_html(
+        openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
+        title=f"{settings.APP_NAME} - ReDoc",
+        redoc_js_url="https://cdn.jsdelivr.net/npm/redoc@2.1.5/bundles/redoc.standalone.js",
+    )
 
 # Set up CORS
 if settings.CORS_ORIGINS:

@@ -1,0 +1,1117 @@
+import React, { useState, useMemo } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Layout } from '../components/Layout';
+import { 
+  HelpCircle, Search, MessageSquare, Sparkles, ThumbsUp, ThumbsDown, 
+  Share2, Check, ArrowRight, Plus, BookOpen, Clock, ShieldCheck, 
+  ChevronRight, Bookmark, BookmarkCheck,
+  Printer, Lock, Wifi, Cpu, Shield, CheckCircle2,
+  X, RefreshCw, Send, LifeBuoy, Eye, Copy, Zap,
+  CheckCircle, ArrowUpRight, Lightbulb, ArrowLeft
+} from 'lucide-react';
+import { createPortal } from 'react-dom';
+
+export interface FAQItem {
+  id: string;
+  category: string;
+  categoryLabel: string;
+  question: string;
+  answer: string;
+  detailedSteps?: string[];
+  tips?: string[];
+  views: number;
+  initialLikes: number;
+  initialDislikes: number;
+  updatedAt: string;
+  tags: string[];
+  priorityLevel?: 'P1' | 'P2' | 'P3' | 'P4';
+}
+
+const INITIAL_FAQS: FAQItem[] = [
+  {
+    id: 'faq-sla-1',
+    category: 'SLA',
+    categoryLabel: 'SLA & Quy trình',
+    question: 'Thời gian cam kết phản hồi và xử lý sự cố (SLA) tại công ty là bao lâu?',
+    answer: 'Hệ thống IT Service Desk áp dụng tiêu chuẩn cam kết chất lượng dịch vụ (SLA) phân theo mức độ khẩn cấp:\n\n• **P1 (Khẩn cấp - Critical)**: Phản hồi trong **15 phút**, xử lý dứt điểm tối đa **4 giờ** (Áp dụng: Sập mạng công ty, hệ thống core ERP tê liệt, VIP bị khóa tài khoản).\n• **P2 (Mức độ Cao - High)**: Phản hồi trong **30 phút**, xử lý tối đa **8 giờ** (Áp dụng: Lỗi phòng ban, máy chủ in ấn hỏng, lỗi phần mềm diện rộng).\n• **P3 (Trung bình - Medium)**: Phản hồi trong **2 giờ**, xử lý tối đa **24 giờ** (Áp dụng: Lỗi cá nhân, cần hỗ trợ cấu hình).\n• **P4 (Thấp - Low)**: Phản hồi trong **4 giờ**, xử lý tối đa **48 giờ** (Áp dụng: Tư vấn phần mềm, đăng ký mua mới thiết bị).',
+    detailedSteps: [
+      'Gửi ticket với tiêu đề rõ ràng và mức độ ảnh hưởng.',
+      'AI Triage sẽ tự động phân tích và gán mức ưu tiên tương ứng.',
+      'Theo dõi tiến độ và SLA timer ngay trên giao diện Ticket Detail.',
+      'Nếu quá hạn SLA, hệ thống sẽ tự động Escalation (leo thang) lên Team Lead.'
+    ],
+    tips: [
+      'Đối với sự cố P1 ảnh hưởng toàn công ty, vui lòng chọn mức độ P1 để IT nhận chuông cảnh báo khẩn.'
+    ],
+    views: 12,
+    initialLikes: 0,
+    initialDislikes: 0,
+    updatedAt: 'Hôm nay',
+    tags: ['SLA', 'Quy trình', 'Khẩn cấp', 'Thời gian phản hồi'],
+    priorityLevel: 'P1'
+  },
+  {
+    id: 'faq-auth-1',
+    category: 'AUTH',
+    categoryLabel: 'Tài khoản & Đăng nhập',
+    question: 'Tài khoản bị khóa sau khi nhập sai mật khẩu quá 5 lần thì phải làm sao?',
+    answer: 'Hệ thống áp dụng chính sách bảo mật tự động khóa tài khoản tạm thời trong vòng **15 phút** nếu nhập sai thông tin xác thực liên tiếp 5 lần để phòng chống tấn công dò quét mật khẩu (Bruteforce).',
+    detailedSteps: [
+      'Cách 1: Chờ hết 15 phút, hệ thống sẽ tự động mở khóa và bạn có thể thử lại mật khẩu chính xác.',
+      'Cách 2: Bấm vào liên kết "Quên mật khẩu" trên trang Đăng nhập để nhận mã OTP xác thực qua Email công ty.',
+      'Cách 3: Nếu cần mở khóa gấp để xử lý công việc quan trọng, bấm nút "Gửi ticket mở khóa" bên dưới hoặc liên hệ Hotline IT nội bộ.'
+    ],
+    tips: [
+      'Không nên tiếp tục nhập thử mật khẩu nhiều lần khi không chắc chắn vì thời gian khóa có thể kéo dài thêm.',
+      'Nên kích hoạt ứng dụng Microsoft/Google Authenticator 2FA để tự mở khóa nhanh.'
+    ],
+    views: 8,
+    initialLikes: 0,
+    initialDislikes: 0,
+    updatedAt: 'Hôm nay',
+    tags: ['Mật khẩu', 'Khóa tài khoản', '2FA', 'Bảo mật'],
+    priorityLevel: 'P2'
+  },
+  {
+    id: 'faq-device-1',
+    category: 'DEVICE',
+    categoryLabel: 'Thiết bị & Máy in',
+    question: 'Tôi muốn mượn thiết bị trình chiếu / cáp chuyển đổi Type-C sang HDMI thì liên hệ ai?',
+    answer: 'Phòng IT quản lý Tủ thiết bị dùng chung tại **Tầng 2 (Phòng 204)**, bao gồm: Máy chiếu di động, cáp chuyển Type-C / Mini DisplayPort sang HDMI/VGA, bút trình chiếu Logitech và micro không dây.',
+    detailedSteps: [
+      'Tạo 1 ticket yêu cầu loại "Yêu cầu Mượn Thiết bị" trước tối thiểu 30 phút so với giờ họp.',
+      'Ghi rõ tên phòng họp, thời gian bắt đầu và thời gian dự kiến trả thiết bị.',
+      'Đến bàn IT tầng 2 để ký nhận và nhận thiết bị đã được test sẵn.',
+      'Sau buổi họp, bàn giao lại nguyên trạng và ký xác nhận hoàn trả.'
+    ],
+    tips: [
+      'Vào các khung giờ cao điểm (sáng thứ 2, chiều thứ 6), nên gửi yêu cầu trước 1 ngày để đảm bảo có sẵn thiết bị.'
+    ],
+    views: 5,
+    initialLikes: 0,
+    initialDislikes: 0,
+    updatedAt: 'Hôm qua',
+    tags: ['Mượn thiết bị', 'Cáp HDMI', 'Máy chiếu', 'Phòng họp'],
+    priorityLevel: 'P4'
+  },
+  {
+    id: 'faq-sw-1',
+    category: 'SOFTWARE',
+    categoryLabel: 'Phần mềm & Cấp quyền',
+    question: 'Làm thế nào để xin quyền truy cập vào Thư mục dùng chung (Shared Folder / NAS)?',
+    answer: 'Để đảm bảo an toàn thông tin theo chuẩn ISO 27001, việc cấp quyền vào các thư mục tài nguyên chung (NAS/File Server) bắt buộc phải có sự phê duyệt của Quản lý bộ phận sở hữu tài nguyên.',
+    detailedSteps: [
+      'Xác định chính xác đường dẫn thư mục cần truy cập (Ví dụ: \\\\nas01\\Marketing\\DesignProjects).',
+      'Tạo ticket danh mục "Cấp quyền & Tài nguyên", đính kèm ảnh chụp màn hình email phê duyệt từ Trưởng bộ phận (Team Lead / Director).',
+      'Kỹ thuật viên IT sẽ thêm tài khoản của bạn vào Security Group tương ứng trên Active Directory.',
+      'Đăng xuất và đăng nhập lại Windows (hoặc khởi động lại máy) để quyền mới có hiệu lực.'
+    ],
+    tips: [
+      'Nếu truy cập từ xa qua mạng gia đình, bạn phải kết nối VPN công ty trước khi mở đường dẫn NAS.'
+    ],
+    views: 9,
+    initialLikes: 0,
+    initialDislikes: 0,
+    updatedAt: 'Hôm qua',
+    tags: ['NAS', 'Share Folder', 'Active Directory', 'Phân quyền'],
+    priorityLevel: 'P3'
+  },
+  {
+    id: 'faq-net-1',
+    category: 'NETWORK',
+    categoryLabel: 'Mạng & VPN',
+    question: 'Làm thế nào để cài đặt và kết nối VPN khi làm việc từ xa (Work From Home)?',
+    answer: 'VPN (Virtual Private Network) cho phép nhân viên truy cập an toàn vào hệ sinh thái nội bộ (ERP, Git, NAS, HRM) từ bất kỳ đâu.',
+    detailedSteps: [
+      'Tải ứng dụng FortiClient / OpenVPN từ cổng phần mềm nội bộ.',
+      'Cấu hình Server Gateway: `vpn.company.vn` (Port: `10443`).',
+      'Nhập Username và Password tài khoản công ty.',
+      'Nhập mã OTP 6 số từ ứng dụng Authenticator trên điện thoại để hoàn tất kết nối.'
+    ],
+    tips: [
+      'Kiểm tra tốc độ mạng gia đình trước khi kết nối VPN để đảm bảo đường truyền ổn định.',
+      'Ngắt kết nối VPN sau khi hoàn thành công việc để tối ưu băng thông cho toàn công ty.'
+    ],
+    views: 14,
+    initialLikes: 0,
+    initialDislikes: 0,
+    updatedAt: 'Hôm nay',
+    tags: ['VPN', 'WFH', 'Mạng nội bộ', 'FortiClient'],
+    priorityLevel: 'P2'
+  },
+  {
+    id: 'faq-sec-1',
+    category: 'SECURITY',
+    categoryLabel: 'Bảo mật & 2FA',
+    question: 'Quy định đặt mật khẩu định kỳ và cách cấu hình bảo mật 2 lớp (2FA)?',
+    answer: 'Mật khẩu tài khoản công ty có hiệu lực trong 90 ngày. Hệ thống sẽ gửi email nhắc nhở trước 7 ngày khi mật khẩu sắp hết hạn.',
+    detailedSteps: [
+      'Mật khẩu mới phải dài tối thiểu 10 ký tự, bao gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt (@, #, $, !).',
+      'Không được sử dụng lại 3 mật khẩu gần nhất hoặc chứa họ tên/ngày sinh cá nhân.',
+      'Vào Cài đặt Tài khoản > Bảo mật > Chọn "Kích hoạt 2FA".',
+      'Dùng ứng dụng Google Authenticator hoặc Microsoft Authenticator quét mã QR và lưu mã dự phòng.'
+    ],
+    tips: [
+      'Tuyệt đối không chia sẻ mã OTP hoặc mật khẩu cho bất kỳ ai, kể cả nhân viên IT.'
+    ],
+    views: 7,
+    initialLikes: 0,
+    initialDislikes: 0,
+    updatedAt: '3 ngày trước',
+    tags: ['Đổi mật khẩu', '2FA', 'Bảo mật', 'Chính sách IT'],
+    priorityLevel: 'P3'
+  }
+];
+
+// Helper to render bold markdown **text** and stylish bullet points
+const FormattedAnswerText = ({ text }: { text: string }) => {
+  const lines = text.split('\n');
+
+  const renderInlineFormatted = (str: string) => {
+    const parts = str.split(/(\*\*.*?\*\*)/g);
+    return parts.map((part, index) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        const content = part.slice(2, -2);
+        
+        if (content.includes('P1') || content.includes('Khẩn cấp')) {
+          return (
+            <span key={index} className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 mr-1">
+              {content}
+            </span>
+          );
+        }
+        if (content.includes('P2') || content.includes('Mức độ Cao')) {
+          return (
+            <span key={index} className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 mr-1">
+              {content}
+            </span>
+          );
+        }
+        if (content.includes('P3') || content.includes('Trung bình')) {
+          return (
+            <span key={index} className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 mr-1">
+              {content}
+            </span>
+          );
+        }
+        if (content.includes('P4') || content.includes('Thấp')) {
+          return (
+            <span key={index} className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 mr-1">
+              {content}
+            </span>
+          );
+        }
+        return (
+          <strong key={index} className="font-semibold text-slate-900">
+            {content}
+          </strong>
+        );
+      }
+      return part;
+    });
+  };
+
+  return (
+    <div className="space-y-2 text-sm text-slate-700 leading-relaxed font-normal">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={idx} className="h-1" />;
+
+        if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
+          const itemText = trimmed.replace(/^[•\-]\s*/, '');
+          return (
+            <div key={idx} className="flex items-start gap-2.5 pl-1 py-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 mt-2 shrink-0" />
+              <div className="flex-1 leading-relaxed">
+                {renderInlineFormatted(itemText)}
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <p key={idx} className="leading-relaxed">
+            {renderInlineFormatted(line)}
+          </p>
+        );
+      })}
+    </div>
+  );
+};
+
+export const FaqPage = () => {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCategory = searchParams.get('category') || 'ALL';
+
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Bookmarks
+  const [savedFaqIds, setSavedFaqIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('saved_faq_ids');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Real Persistent Rating state: Map of user vote ('like' | 'dislike')
+  const [userLikes, setUserLikes] = useState<Record<string, 'like' | 'dislike'>>(() => {
+    try {
+      const saved = localStorage.getItem('faq_user_real_ratings');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Real Persistent Like / Dislike Count Map
+  const [statsMap, setStatsMap] = useState<Record<string, { likes: number; dislikes: number }>>(() => {
+    try {
+      const saved = localStorage.getItem('faq_real_stats_counts_v2');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+
+    const initialMap: Record<string, { likes: number; dislikes: number }> = {};
+    INITIAL_FAQS.forEach(f => {
+      initialMap[f.id] = { likes: f.initialLikes, dislikes: f.initialDislikes };
+    });
+    return initialMap;
+  });
+
+  const [faqList, setFaqList] = useState<FAQItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('custom_faqs_list_v2');
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch {}
+    return INITIAL_FAQS;
+  });
+
+  // AI Assistant in FAQ
+  const [aiResponse, setAiResponse] = useState<string | null>(null);
+  const [isAiSearching, setIsAiSearching] = useState(false);
+
+  // New Question Modal
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [newQuestion, setNewQuestion] = useState('');
+  const [newCategory, setNewCategory] = useState('DEVICE');
+  const [newDetails, setNewDetails] = useState('');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const categories = [
+    { id: 'ALL', label: 'Tất cả chủ đề', icon: BookOpen, count: faqList.length },
+    { id: 'SLA', label: 'SLA & Quy trình', icon: Clock, count: faqList.filter(f => f.category === 'SLA').length },
+    { id: 'AUTH', label: 'Tài khoản & Đăng nhập', icon: Lock, count: faqList.filter(f => f.category === 'AUTH').length },
+    { id: 'DEVICE', label: 'Thiết bị & Máy in', icon: Printer, count: faqList.filter(f => f.category === 'DEVICE').length },
+    { id: 'NETWORK', label: 'Mạng & VPN', icon: Wifi, count: faqList.filter(f => f.category === 'NETWORK').length },
+    { id: 'SOFTWARE', label: 'Phần mềm & Cấp quyền', icon: Cpu, count: faqList.filter(f => f.category === 'SOFTWARE').length },
+    { id: 'SECURITY', label: 'Bảo mật & 2FA', icon: Shield, count: faqList.filter(f => f.category === 'SECURITY').length },
+  ];
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const handleToggleSave = (faqId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSavedFaqIds(prev => {
+      const next = prev.includes(faqId) ? prev.filter(x => x !== faqId) : [...prev, faqId];
+      localStorage.setItem('saved_faq_ids', JSON.stringify(next));
+      showToast(prev.includes(faqId) ? 'Đã bỏ lưu câu hỏi' : 'Đã lưu câu hỏi vào danh sách yêu thích ⭐');
+      return next;
+    });
+  };
+
+  // REAL LIKE & DISLIKE TOGGLE ENGINE
+  const handleRate = (faqId: string, type: 'like' | 'dislike', e: React.MouseEvent) => {
+    e.stopPropagation();
+    const currentVote = userLikes[faqId];
+
+    const currentStats = statsMap[faqId] || { likes: 0, dislikes: 0 };
+    let newLikes = currentStats.likes;
+    let newDislikes = currentStats.dislikes;
+
+    let nextUserLikes = { ...userLikes };
+
+    if (currentVote === type) {
+      delete nextUserLikes[faqId];
+      if (type === 'like') newLikes = Math.max(0, newLikes - 1);
+      if (type === 'dislike') newDislikes = Math.max(0, newDislikes - 1);
+      showToast('Đã hủy đánh giá câu trả lời');
+    } else {
+      nextUserLikes[faqId] = type;
+      if (type === 'like') {
+        newLikes += 1;
+        if (currentVote === 'dislike') newDislikes = Math.max(0, newDislikes - 1);
+        showToast('👍 Cảm ơn bạn đã đánh giá hữu ích!');
+      } else {
+        newDislikes += 1;
+        if (currentVote === 'like') newLikes = Math.max(0, newLikes - 1);
+        showToast('Đã ghi nhận phản hồi để cải thiện bài viết');
+      }
+    }
+
+    const updatedMap = {
+      ...statsMap,
+      [faqId]: { likes: newLikes, dislikes: newDislikes }
+    };
+
+    setUserLikes(nextUserLikes);
+    setStatsMap(updatedMap);
+    localStorage.setItem('faq_user_real_ratings', JSON.stringify(nextUserLikes));
+    localStorage.setItem('faq_real_stats_counts_v2', JSON.stringify(updatedMap));
+  };
+
+  const handleCopyLink = (faqId: string, question: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = `${window.location.origin}/faq/${faqId}`;
+    navigator.clipboard.writeText(url);
+    setCopiedId(faqId);
+    showToast('Đã sao chép liên kết câu hỏi vào clipboard!');
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleCreateTicketFromFaq = (faq: FAQItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigate('/tickets/new', {
+      state: {
+        prefillTitle: `[Hỗ trợ FAQ] Cần giải đáp thêm về: ${faq.question}`,
+        prefillCategory: faq.category === 'AUTH' ? 'Tài khoản' : faq.category === 'DEVICE' ? 'Phần cứng' : faq.category === 'NETWORK' ? 'Mạng' : 'Khác'
+      }
+    });
+  };
+
+  const handleAiSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+
+    setIsAiSearching(true);
+    setAiResponse(null);
+
+    setTimeout(() => {
+      const lower = q.toLowerCase();
+      if (lower.includes('sla') || lower.includes('thời gian') || lower.includes('cam kết')) {
+        setAiResponse(
+          `⏱️ **Quy định SLA Service Desk:**\n` +
+          `• **P1 - Khẩn cấp**: Phản hồi 15p, xử lý tối đa 4h.\n` +
+          `• **P2 - Cao**: Phản hồi 30p, xử lý tối đa 8h.\n` +
+          `• **P3 - Trung bình**: Phản hồi 2h, xử lý tối đa 24h.\n` +
+          `• **P4 - Thấp**: Phản hồi 4h, xử lý tối đa 48h.`
+        );
+      } else if (lower.includes('mật khẩu') || lower.includes('khóa') || lower.includes('login')) {
+        setAiResponse(
+          `🔐 **Khắc phục tài khoản / Mật khẩu:**\n` +
+          `1. Chờ **15 phút** nếu bị khóa do nhập sai quá 5 lần.\n` +
+          `2. Sử dụng tính năng **Quên mật khẩu** trên màn hình đăng nhập để nhận mã xác thực qua Email.\n` +
+          `3. Hoặc liên hệ IT Desk để được mở khóa ngay.`
+        );
+      } else if (lower.includes('vpn') || lower.includes('wfh') || lower.includes('từ xa')) {
+        setAiResponse(
+          `🌐 **Cấu hình VPN nội bộ:**\n` +
+          `• Server Gateway: \`vpn.company.vn\` (Port: \`10443\`).\n` +
+          `• Đăng nhập bằng Email và Password công ty kèm mã OTP 2FA từ ứng dụng Authenticator.`
+        );
+      } else {
+        setAiResponse(
+          `💡 **Gợi ý từ Trợ lý AI:**\n\nĐối với thắc mắc "${q}":\n` +
+          `1. Kiểm tra lại kết nối mạng hoặc thử khởi động lại ứng dụng.\n` +
+          `2. Tra cứu thêm trong **Kho tri thức**.\n` +
+          `3. Nếu chưa khắc phục được, bạn có thể bấm **Gửi Ticket Yêu Cầu Mới** để kỹ thuật viên IT hỗ trợ trực tiếp.`
+        );
+      }
+      setIsAiSearching(false);
+    }, 400);
+  };
+
+  const handleSubmitNewQuestion = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newQuestion.trim()) return;
+
+    const catObj = categories.find(c => c.id === newCategory) || categories[1];
+
+    const newFaqItem: FAQItem = {
+      id: `faq-custom-${Date.now()}`,
+      category: newCategory,
+      categoryLabel: catObj.label,
+      question: newQuestion.trim(),
+      answer: newDetails.trim() || 'Câu hỏi này đang được kỹ thuật viên IT tiếp nhận và biên soạn hướng dẫn chi tiết.',
+      views: 1,
+      initialLikes: 0,
+      initialDislikes: 0,
+      updatedAt: 'Vừa xong',
+      tags: ['Đóng góp mới', catObj.label],
+      priorityLevel: 'P3'
+    };
+
+    const updated = [newFaqItem, ...faqList];
+    const updatedStats = {
+      ...statsMap,
+      [newFaqItem.id]: { likes: 0, dislikes: 0 }
+    };
+
+    setFaqList(updated);
+    setStatsMap(updatedStats);
+    localStorage.setItem('custom_faqs_list_v2', JSON.stringify(updated));
+    localStorage.setItem('faq_real_stats_counts_v2', JSON.stringify(updatedStats));
+
+    setShowSubmitModal(false);
+    setNewQuestion('');
+    setNewDetails('');
+    showToast('Đã gửi câu hỏi thắc mắc thành công!');
+    navigate(`/faq/${newFaqItem.id}`);
+  };
+
+  const [activeQuickTag, setActiveQuickTag] = useState<string | null>(null);
+
+  const QUICK_TAGS = [
+    { label: 'SLA xử lý', category: 'SLA', keyword: 'SLA' },
+    { label: 'Quên mật khẩu', category: 'AUTH', keyword: 'mật khẩu' },
+    { label: 'Mượn thiết bị', category: 'DEVICE', keyword: 'thiết bị' },
+    { label: 'Quyền thư mục NAS', category: 'SOFTWARE', keyword: 'NAS' },
+    { label: 'Cài đặt VPN', category: 'NETWORK', keyword: 'VPN' },
+    { label: 'Bảo mật 2FA', category: 'SECURITY', keyword: '2FA' }
+  ];
+
+  const handleQuickTagClick = (tag: typeof QUICK_TAGS[0]) => {
+    if (activeQuickTag === tag.label) {
+      setActiveQuickTag(null);
+      setSearchQuery('');
+      setSelectedCategory('ALL');
+      setSearchParams({});
+    } else {
+      setActiveQuickTag(tag.label);
+      setSearchQuery(tag.keyword);
+      setSelectedCategory(tag.category);
+      setSearchParams({ category: tag.category });
+      showToast(`🔍 Đã lọc theo: #${tag.label}`);
+    }
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    setActiveQuickTag(null);
+    setSelectedCategory('ALL');
+    setSearchParams({});
+  };
+
+  const filteredFaqs = useMemo(() => {
+    return faqList.filter(faq => {
+      const matchCat = selectedCategory === 'ALL' || faq.category === selectedCategory;
+      const q = searchQuery.toLowerCase().trim();
+      if (!q) return matchCat;
+
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const searchableContent = (
+        faq.question + ' ' + 
+        faq.answer + ' ' + 
+        faq.tags.join(' ') + ' ' + 
+        faq.categoryLabel + ' ' + 
+        (faq.detailedSteps ? faq.detailedSteps.join(' ') : '') + ' ' + 
+        (faq.tips ? faq.tips.join(' ') : '')
+      ).toLowerCase();
+
+      const matchSearch = 
+        searchableContent.includes(q) || 
+        tokens.some(token => token.length >= 2 && searchableContent.includes(token));
+
+      return matchCat && matchSearch;
+    });
+  }, [faqList, selectedCategory, searchQuery]);
+
+  // If a specific FAQ is selected via URL /faq/:id
+  const currentFaq = useMemo(() => {
+    if (!id) return null;
+    return faqList.find(f => f.id === id);
+  }, [id, faqList]);
+
+  // Related FAQs in the same category
+  const relatedFaqs = useMemo(() => {
+    if (!currentFaq) return [];
+    return faqList.filter(f => f.id !== currentFaq.id && f.category === currentFaq.category).slice(0, 3);
+  }, [currentFaq, faqList]);
+
+  return (
+    <Layout>
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 duration-200">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* 1. DEDICATED FAQ DETAIL PAGE VIEW */}
+      {id ? (
+        currentFaq ? (
+          <div className="w-full p-6 md:p-8 space-y-6 pb-12 animate-in fade-in duration-200">
+            {/* Main Article Canvas */}
+            <article className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden p-6 sm:p-8 space-y-6">
+              {/* Top Navigation Bar inside the article */}
+              <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => navigate('/faq')}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer group"
+                >
+                  <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+                  <span>Quay lại danh sách câu hỏi</span>
+                </button>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="bg-indigo-50 text-indigo-700 border border-indigo-100 px-2.5 py-0.5 rounded-md font-semibold text-[11px]">
+                    {currentFaq.categoryLabel}
+                  </span>
+                  <span className="text-slate-400">•</span>
+                  <span className="flex items-center gap-1 text-slate-500 font-medium text-[11px]">
+                    <Eye className="w-3.5 h-3.5 text-slate-400" /> {currentFaq.views} lượt xem
+                  </span>
+                </div>
+              </div>
+
+              {/* Article Header */}
+              <div className="space-y-3 pb-4 border-b border-slate-100">
+                <div className="flex items-center flex-wrap gap-2 text-xs">
+                  {currentFaq.priorityLevel && (
+                    <span className={`font-bold px-2 py-0.5 rounded border text-[11px] ${
+                      currentFaq.priorityLevel === 'P1' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                      currentFaq.priorityLevel === 'P2' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                      'bg-slate-100 text-slate-700 border-slate-200'
+                    }`}>
+                      Mức độ {currentFaq.priorityLevel}
+                    </span>
+                  )}
+                  <span className="text-slate-400">• Cập nhật: {currentFaq.updatedAt}</span>
+                  <span className="text-emerald-600 font-medium flex items-center gap-1 ml-auto text-[11px] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Đã kiểm duyệt nội bộ
+                  </span>
+                </div>
+
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 leading-snug tracking-tight">
+                  {currentFaq.question}
+                </h1>
+              </div>
+
+              {/* Main Content Area */}
+              <div className="space-y-6 text-slate-800">
+                {/* 1. Main Explanation / Answer */}
+                <div className="leading-relaxed text-sm sm:text-base font-normal">
+                  <FormattedAnswerText text={currentFaq.answer} />
+                </div>
+
+                {/* 2. Step-by-Step Procedure */}
+                {currentFaq.detailedSteps && currentFaq.detailedSteps.length > 0 && (
+                  <div className="space-y-4 pt-2">
+                    <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
+                      <CheckCircle className="w-4 h-4 text-indigo-600" />
+                      <span>Quy trình thực hiện chi tiết:</span>
+                    </h3>
+
+                    <div className="space-y-3 pl-1">
+                      {currentFaq.detailedSteps.map((step, idx) => (
+                        <div key={idx} className="flex items-start gap-3.5 group">
+                          <span className="w-6 h-6 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200/80 mt-0.5 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                            {idx + 1}
+                          </span>
+                          <div className="text-xs sm:text-sm text-slate-700 leading-relaxed pt-0.5 flex-1 font-normal">
+                            <FormattedAnswerText text={step} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. Important Tips Callout */}
+                {currentFaq.tips && currentFaq.tips.length > 0 && (
+                  <div className="bg-amber-50/70 border-l-4 border-amber-400 p-4 rounded-r-xl space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+                      <Lightbulb className="w-4 h-4 text-amber-600" />
+                      <span>Lưu ý quan trọng từ đội ngũ IT:</span>
+                    </div>
+                    <div className="space-y-1.5 pl-6">
+                      {currentFaq.tips.map((tip, idx) => (
+                        <p key={idx} className="text-xs text-amber-900/90 leading-relaxed">
+                          • {tip}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom Interactive Toolbar */}
+              <div className="pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                {/* Feedback */}
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-slate-600 font-medium">Câu trả lời này có hữu ích không?</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => handleRate(currentFaq.id, 'like', e)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                        userLikes[currentFaq.id] === 'like'
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40 hover:text-emerald-700'
+                      }`}
+                    >
+                      <ThumbsUp className={`w-3.5 h-3.5 ${userLikes[currentFaq.id] === 'like' ? 'fill-white' : ''}`} />
+                      <span>{(statsMap[currentFaq.id] || { likes: 0 }).likes}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleRate(currentFaq.id, 'dislike', e)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                        userLikes[currentFaq.id] === 'dislike'
+                          ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 hover:text-rose-700'
+                      }`}
+                    >
+                      <ThumbsDown className={`w-3.5 h-3.5 ${userLikes[currentFaq.id] === 'dislike' ? 'fill-white' : ''}`} />
+                      <span>{(statsMap[currentFaq.id] || { dislikes: 0 }).dislikes}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => handleToggleSave(currentFaq.id, e)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                      savedFaqIds.includes(currentFaq.id)
+                        ? 'bg-amber-50 text-amber-700 border-amber-300'
+                        : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    {savedFaqIds.includes(currentFaq.id) ? (
+                      <BookmarkCheck className="w-3.5 h-3.5 fill-amber-500 text-amber-600" />
+                    ) : (
+                      <Bookmark className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                    <span>{savedFaqIds.includes(currentFaq.id) ? 'Đã lưu' : 'Lưu bài'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleCopyLink(currentFaq.id, currentFaq.question, e)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    {copiedId === currentFaq.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5 text-slate-400" />}
+                    <span>Chia sẻ</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleCreateTicketFromFaq(currentFaq, e)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
+                  >
+                    <span>Tạo Ticket hỗ trợ</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            {/* Related FAQs */}
+            {relatedFaqs.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Câu hỏi liên quan cùng chủ đề
+                </h3>
+                <div className="grid grid-cols-1 gap-2.5">
+                  {relatedFaqs.map((rel) => (
+                    <div
+                      key={rel.id}
+                      onClick={() => navigate(`/faq/${rel.id}`)}
+                      className="p-4 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-all cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
+                    >
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                          {rel.categoryLabel}
+                        </span>
+                        <h4 className="text-xs sm:text-sm font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors">
+                          {rel.question}
+                        </h4>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-4 shadow-xs max-w-lg mx-auto">
+            <HelpCircle className="w-12 h-12 text-slate-300 mx-auto" />
+            <h3 className="text-base font-bold text-slate-800">Không tìm thấy câu hỏi này</h3>
+            <p className="text-xs text-slate-500">Bài viết có thể đã bị xóa hoặc đường dẫn không chính xác.</p>
+            <button
+              type="button"
+              onClick={() => navigate('/faq')}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay về danh sách FAQ</span>
+            </button>
+          </div>
+        )
+      ) : (
+        /* 2. FAQ LIST PAGE VIEW - FULL WIDTH & MODERN */
+        <div className="w-full p-6 md:p-8 space-y-6 pb-12 animate-in fade-in duration-200">
+          {/* Hero Header Card */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs space-y-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div className="space-y-1.5 max-w-2xl">
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                  Giải Đáp Thắc Mắc Kỹ Thuật
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed font-normal">
+                  Tra cứu nhanh hướng dẫn xử lý sự cố thường gặp, quy định thời gian cam kết SLA và quy trình hỗ trợ IT nội bộ.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitModal(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all shadow-2xs hover:shadow-sm active:scale-95 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Đóng góp câu hỏi</span>
+                </button>
+                <Link
+                  to="/knowledge"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all border border-slate-200 shadow-2xs"
+                >
+                  <BookOpen className="w-4 h-4 text-slate-500" />
+                  <span>Kho tri thức</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Expansive Search Input Bar */}
+            <form onSubmit={handleAiSearch} className="space-y-3.5 pt-1 border-t border-slate-100">
+              <div className="relative flex items-center bg-slate-50 border border-slate-200/90 rounded-xl p-1.5 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/10 transition-all shadow-2xs">
+                <Search className="w-4 h-4 text-slate-400 ml-3 shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (activeQuickTag) setActiveQuickTag(null);
+                  }}
+                  placeholder="Nhập vấn đề bạn cần tìm (vd: reset mật khẩu, xin quyền NAS, kết nối VPN, mượn thiết bị...)"
+                  className="w-full px-3.5 py-2.5 bg-transparent text-slate-900 placeholder-slate-400 text-xs sm:text-sm font-normal focus:outline-none"
+                />
+                
+                <div className="flex items-center gap-2 shrink-0 pr-1">
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={handleClearSearch}
+                      className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
+                      title="Xóa tìm kiếm"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={isAiSearching}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer shadow-2xs active:scale-95"
+                  >
+                    {isAiSearching ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    <span>Hỏi AI</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Hashtag Filters */}
+              <div className="flex items-center flex-wrap gap-2 text-xs">
+                <span className="text-slate-400 font-semibold text-[11px] mr-1">Tìm nhanh:</span>
+                {QUICK_TAGS.map((tag) => {
+                  const isActive = activeQuickTag === tag.label;
+                  return (
+                    <button
+                      key={tag.label}
+                      type="button"
+                      onClick={() => handleQuickTagClick(tag)}
+                      className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer border ${
+                        isActive
+                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200 font-bold shadow-2xs'
+                          : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200 hover:text-slate-900'
+                      }`}
+                    >
+                      #{tag.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </form>
+          </div>
+
+          {/* AI Answer Box if generated */}
+          {aiResponse && (
+            <div className="bg-indigo-50/70 border border-indigo-200/90 rounded-2xl p-5 shadow-2xs space-y-3 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between border-b border-indigo-100 pb-2.5">
+                <div className="flex items-center gap-2 text-indigo-900 font-bold text-xs">
+                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                  <span>Trợ lý AI Tự động Giải đáp</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAiResponse(null)}
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+                <FormattedAnswerText text={aiResponse} />
+              </div>
+              <div className="pt-1 flex items-center justify-between text-xs text-slate-500">
+                <span className="text-[11px]">Nội dung được tổng hợp tự động từ Cơ sở tri thức IT Service Desk.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(aiResponse);
+                    showToast('Đã sao chép câu trả lời của AI!');
+                  }}
+                  className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 font-semibold cursor-pointer text-xs"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Sao chép</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Category Navigation Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {categories.map((cat) => {
+              const Icon = cat.icon;
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory(cat.id);
+                    setSearchParams(cat.id === 'ALL' ? {} : { category: cat.id });
+                  }}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer border ${
+                    isSelected
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                      : 'bg-white text-slate-600 hover:text-slate-900 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-slate-400'}`} />
+                  <span>{cat.label}</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                    {cat.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* FAQ List Cards */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span>Danh sách câu hỏi</span>
+                <span className="text-xs font-normal text-slate-400">({filteredFaqs.length})</span>
+              </h2>
+              <div className="flex items-center gap-3 text-xs text-slate-400">
+                <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Đã kiểm duyệt</span>
+              </div>
+            </div>
+
+            {filteredFaqs.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3 shadow-2xs">
+                <HelpCircle className="w-10 h-10 text-slate-300 mx-auto" />
+                <div className="space-y-1">
+                  <h3 className="text-sm font-bold text-slate-800">Không tìm thấy câu hỏi phù hợp</h3>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                    Thử tìm kiếm với từ khóa khác hoặc đóng góp câu hỏi mới để IT hỗ trợ bạn trực tiếp.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition-all shadow-2xs cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Gửi câu hỏi mới</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {filteredFaqs.map((faq) => {
+                  const isSaved = savedFaqIds.includes(faq.id);
+
+                  return (
+                    <div
+                      key={faq.id}
+                      onClick={() => navigate(`/faq/${faq.id}`)}
+                      className="p-4 sm:p-5 bg-white hover:bg-slate-50/80 rounded-2xl border border-slate-200/80 hover:border-slate-300 transition-all duration-150 cursor-pointer shadow-2xs group flex items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <div className="flex items-center flex-wrap gap-2 text-xs">
+                          <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                            {faq.categoryLabel}
+                          </span>
+                          {faq.priorityLevel && (
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${
+                              faq.priorityLevel === 'P1' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                              faq.priorityLevel === 'P2' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                              'bg-slate-100 text-slate-700 border-slate-200'
+                            }`}>
+                              Mức {faq.priorityLevel}
+                            </span>
+                          )}
+                          <span className="text-[11px] text-slate-400">• {faq.views} xem</span>
+                          <span className="text-[11px] text-slate-400">• {faq.updatedAt}</span>
+                        </div>
+
+                        <h3 className="text-sm sm:text-base font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
+                          {faq.question}
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleSave(faq.id, e)}
+                          title={isSaved ? 'Bỏ lưu' : 'Lưu câu hỏi'}
+                          className={`p-2 rounded-xl transition-all cursor-pointer ${
+                            isSaved 
+                              ? 'bg-amber-50 text-amber-600 border border-amber-300' 
+                              : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200/60'
+                          }`}
+                        >
+                          {isSaved ? <BookmarkCheck className="w-4 h-4 fill-amber-500 text-amber-600" /> : <Bookmark className="w-4 h-4" />}
+                        </button>
+                        <div className="p-2 rounded-xl text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all">
+                          <ChevronRight className="w-5 h-5" />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+
+        </div>
+      )}
+
+      {/* Modal: Đóng góp câu hỏi mới */}
+      {showSubmitModal && createPortal(
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+                  <MessageSquare className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Đóng Góp Câu Hỏi Mới</h3>
+                  <p className="text-xs text-slate-500">Giúp làm phong phú thêm cơ sở tri thức chung</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSubmitModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitNewQuestion} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Chủ đề / Danh mục <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:bg-white focus:outline-hidden focus:border-indigo-500 transition-colors"
+                >
+                  <option value="SLA">SLA & Quy trình</option>
+                  <option value="AUTH">Tài khoản & Đăng nhập</option>
+                  <option value="DEVICE">Thiết bị & Máy in</option>
+                  <option value="NETWORK">Mạng & VPN</option>
+                  <option value="SOFTWARE">Phần mềm & Cấp quyền</option>
+                  <option value="SECURITY">Bảo mật & 2FA</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Câu hỏi / Thắc mắc cụ thể <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newQuestion}
+                  onChange={(e) => setNewQuestion(e.target.value)}
+                  placeholder="Ví dụ: Làm sao để cài đặt máy in tầng 3 qua mạng WiFi?"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:outline-hidden focus:border-indigo-500 transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Mô tả chi tiết hoặc giải pháp bạn đã biết (Tùy chọn)
+                </label>
+                <textarea
+                  rows={3}
+                  value={newDetails}
+                  onChange={(e) => setNewDetails(e.target.value)}
+                  placeholder="Cung cấp thêm thông tin hoặc hướng dẫn sơ bộ nếu bạn đã nắm được cách xử lý..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:outline-hidden focus:border-indigo-500 transition-colors resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitModal(false)}
+                  className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Lưu câu hỏi</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </Layout>
+  );
+};
+
+export default FaqPage;

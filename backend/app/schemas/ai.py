@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 
 class TriageResult(BaseModel):
-    category_code: str = Field(description="One of: ACCOUNT_AUTH, SOFTWARE_BUG, NETWORK_INFRA, ACCESS_RESOURCE, TECH_GUIDE, Uncategorized")
+    category_code: str = Field(description="One of: DEVICE, ACCOUNT_AUTH, SOFTWARE_BUG, NETWORK_INFRA, ACCESS_RESOURCE, TECH_GUIDE, UNCATEGORIZED")
     priority: str = Field(description="Suggested priority: P1, P2, P3, or P4")
     confidence_score: float = Field(description="Confidence score from 0.0 to 1.0")
 

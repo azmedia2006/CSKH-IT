@@ -13,4 +13,5 @@ async def get_dashboard_statistics(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    return await ticket_service.get_dashboard_stats(db)
+    requester_id = current_user.id if current_user.role and current_user.role.role_name == "REQUESTER" else None
+    return await ticket_service.get_dashboard_stats(db, requester_id=requester_id)

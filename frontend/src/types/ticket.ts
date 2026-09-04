@@ -19,6 +19,8 @@ export interface Ticket {
   title: string;
   description: string;
   category_id: string;
+  category_name?: string;
+  requester_name?: string;
   priority: Priority;
   ai_suggested_priority?: Priority;
   ai_confidence_score?: number;

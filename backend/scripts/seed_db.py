@@ -64,38 +64,71 @@ async def seed_sla_policies(session: AsyncSession):
     await session.commit()
     print("SLA Policies seeded.")
 
-async def seed_admin(session: AsyncSession):
-    admin_email = os.getenv("ADMIN_EMAIL", "admin@cskh.vn")
-    admin_password = os.getenv("ADMIN_PASSWORD", "Admin@123")
-    
-    result = await session.execute(select(User).filter_by(email=admin_email))
-    if not result.scalars().first():
-        # Get ADMIN role id
-        role_res = await session.execute(select(Role).filter_by(role_name="ADMIN"))
-        admin_role = role_res.scalars().first()
-        
-        if admin_role:
-            user = User(
-                email=admin_email,
-                hashed_password=get_password_hash(admin_password),
-                full_name=os.getenv("ADMIN_FULL_NAME", "System Administrator"),
-                role_id=admin_role.id,
-                is_active=True
-            )
-            session.add(user)
-            await session.commit()
-            print(f"Admin user seeded: {admin_email}")
+async def seed_users(session: AsyncSession):
+    # Get all roles
+    role_records = (await session.execute(select(Role))).scalars().all()
+    roles_map = {r.role_name: r.id for r in role_records}
+
+    users_to_seed = [
+        {
+            "email": "admin@cskh.vn",
+            "password": "Admin@123",
+            "full_name": "Quản trị viên Hệ thống (Admin)",
+            "role_name": "ADMIN"
+        },
+        {
+            "email": "lead@cskh.vn",
+            "password": "Lead@123",
+            "full_name": "Phạm Quốc Tuấn (IT Team Lead)",
+            "role_name": "TEAM_LEAD"
+        },
+        {
+            "email": "agent@cskh.vn",
+            "password": "Agent@123",
+            "full_name": "Lê Hoàng Nam (Support Agent)",
+            "role_name": "SUPPORT_AGENT"
+        },
+        {
+            "email": "user@company.vn",
+            "password": "User@123",
+            "full_name": "Nguyễn Văn An (Kế toán - Requester)",
+            "role_name": "REQUESTER"
+        },
+        {
+            "email": "mai.tran@company.vn",
+            "password": "User@123",
+            "full_name": "Trần Thị Mai (Marketing - Requester)",
+            "role_name": "REQUESTER"
+        }
+    ]
+
+    for u in users_to_seed:
+        result = await session.execute(select(User).filter_by(email=u["email"]))
+        existing = result.scalars().first()
+        if not existing:
+            role_id = roles_map.get(u["role_name"])
+            if role_id:
+                user = User(
+                    email=u["email"],
+                    hashed_password=get_password_hash(u["password"]),
+                    full_name=u["full_name"],
+                    role_id=role_id,
+                    is_active=True
+                )
+                session.add(user)
+                print(f"Created account: {u['email']} [{u['role_name']}]")
         else:
-            print("Failed to seed admin: ADMIN role not found")
-    else:
-        print("Admin user already exists.")
+            print(f"User {u['email']} already exists.")
+            
+    await session.commit()
+    print("All multi-role users seeded successfully.")
 
 async def main():
     async with AsyncSessionLocal() as session:
         await seed_roles(session)
         await seed_categories(session)
         await seed_sla_policies(session)
-        await seed_admin(session)
+        await seed_users(session)
         print("Database seeding completed successfully.")
 
 if __name__ == "__main__":

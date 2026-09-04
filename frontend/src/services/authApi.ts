@@ -8,6 +8,26 @@ export const authApi = {
     });
     return response.data;
   },
+
+  register: async (userData: { email: string; password: string; full_name?: string }) => {
+    const response = await api.post('/auth/register', userData);
+    return response.data;
+  },
+
+  forgotPassword: async (data: { email: string }) => {
+    const response = await api.post('/auth/forgot-password', data);
+    return response.data;
+  },
+
+  verifyOtp: async (data: { email: string; otp: string }) => {
+    const response = await api.post('/auth/verify-otp', data);
+    return response.data;
+  },
+
+  resetPassword: async (data: { email: string; otp?: string; new_password: string }) => {
+    const response = await api.post('/auth/reset-password', data);
+    return response.data;
+  },
   
   logout: async () => {
     try {
@@ -20,6 +40,11 @@ export const authApi = {
 
   getCurrentUser: async () => {
     const response = await api.get('/users/me');
+    return response.data;
+  },
+
+  updateProfile: async (data: { full_name?: string; department?: string; phone_number?: string; current_password?: string; new_password?: string }) => {
+    const response = await api.put('/users/me', data);
     return response.data;
   }
 };

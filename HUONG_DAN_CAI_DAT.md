@@ -54,10 +54,15 @@ docker compose exec backend python scripts/seed_tickets.py
 | **Swagger API Docs** | [http://localhost:8000/api/v1/docs](http://localhost:8000/api/v1/docs) | Tài liệu API tương tác trực tiếp |
 | **ReDoc API Docs** | [http://localhost:8000/api/v1/redoc](http://localhost:8000/api/v1/redoc) | Tài liệu API chi tiết dạng tài liệu |
 
-### 🔑 Tài khoản Đăng nhập Mặc định:
-* **Email:** `admin@cskh.vn`
-* **Mật khẩu:** `Admin@123`
-* **Vai trò:** `ADMIN` (Toàn quyền quản trị hệ thống)
+### 🔑 Danh Sách Tài Khoản Thử Nghiệm Theo Từng Vai Trò (Roles):
+
+| Vai trò (Role) | Email Đăng nhập | Mật khẩu | Tên người dùng / Quyền hạn |
+| :--- | :--- | :--- | :--- |
+| **Quản trị viên (ADMIN)** | `admin@cskh.vn` | `Admin@123` | Toàn quyền Dashboard, phân quyền, cấu hình AI & SLA |
+| **Trưởng nhóm (TEAM_LEAD)** | `lead@cskh.vn` | `Lead@123` | Giám sát Agent, duyệt ticket P1/SLA, xem thống kê |
+| **Kỹ thuật viên (SUPPORT_AGENT)** | `agent@cskh.vn` | `Agent@123` | Xử lý ticket, dùng AI Copilot trả lời & tóm tắt |
+| **Người dùng (REQUESTER)** | `user@company.vn` | `User@123` | Cổng User Portal, gửi yêu cầu mới & theo dõi tiến độ |
+| **Người dùng (REQUESTER 2)** | `mai.tran@company.vn` | `User@123` | Nhân viên Marketing gửi ticket yêu cầu hỗ trợ |
 
 ---
 
@@ -118,6 +123,15 @@ ACCESS_TOKEN_EXPIRE_MINUTES=1440
 AI_PROVIDER=gemini
 GEMINI_API_KEY=your_gemini_api_key_here
 OPENAI_API_KEY=your_openai_api_key_here
+
+# Cấu hình Gửi OTP qua Gmail (SMTP)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your_gmail@gmail.com
+SMTP_PASSWORD=your_16_digit_app_password
+SMTP_FROM_EMAIL=your_gmail@gmail.com
+SMTP_FROM_NAME="IT Service Desk"
+SMTP_TLS=true
 ```
 
 ---

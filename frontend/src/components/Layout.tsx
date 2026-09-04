@@ -1,23 +1,104 @@
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { 
   LayoutDashboard, Ticket as TicketIcon, Users, Settings, 
   Bell, Search, Menu, LogOut, Plus, AlertCircle, CheckCircle2,
-  X
+  X, BookOpen, User as UserIcon, ChevronDown, PanelLeftClose, PanelLeftOpen,
+  HelpCircle
 } from 'lucide-react';
 import { authApi } from '../services/authApi';
+import { FloatingChatWidget } from './FloatingChatWidget';
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const [unreadCount, setUnreadCount] = useState(2);
+  const [userAvatar, setUserAvatar] = useState('/avatar/01.jpg');
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    return localStorage.getItem('sidebar_collapsed') === 'true';
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navItems = [
-    { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { path: '/tickets', label: 'Tickets', icon: TicketIcon },
-    { path: '/customers', label: 'Khách hàng', icon: Users },
-    { path: '/settings', label: 'Cài đặt', icon: Settings },
-  ];
+  const toggleSidebar = () => {
+    setSidebarCollapsed(prev => {
+      const next = !prev;
+      localStorage.setItem('sidebar_collapsed', String(next));
+      return next;
+    });
+  };
+
+  const notifRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('user_avatar');
+    if (saved) setUserAvatar(saved);
+
+    const onAvatarChanged = () => {
+      const updated = localStorage.getItem('user_avatar');
+      if (updated) setUserAvatar(updated);
+    };
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setShowNotifications(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('avatarChanged', onAvatarChanged);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('avatarChanged', onAvatarChanged);
+    };
+  }, []);
+
+  const handleGlobalSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!globalSearch.trim()) return;
+    navigate(`/tickets?search=${encodeURIComponent(globalSearch.trim())}`);
+  };
+
+  const { data: currentUser } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: authApi.getCurrentUser,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const isRequester = currentUser?.role_name === 'REQUESTER';
+
+  const navItems = isRequester
+    ? [
+        { path: '/tickets', label: 'Ticket của tôi', icon: TicketIcon },
+        { path: '/tickets/new', label: 'Gửi yêu cầu hỗ trợ', icon: Plus },
+        { path: '/knowledge', label: 'Kho tri thức', icon: BookOpen },
+        { path: '/faq', label: 'Hỏi đáp & FAQ', icon: HelpCircle },
+      ]
+    : [
+        { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { path: '/tickets', label: 'Quản lý Tickets', icon: TicketIcon },
+        { path: '/customers', label: 'Quản lý Khách hàng', icon: Users },
+        { path: '/knowledge', label: 'Kho tri thức', icon: BookOpen },
+        { path: '/faq', label: 'Hỏi đáp & FAQ', icon: HelpCircle },
+        { path: '/settings', label: 'Cài đặt AI & SLA', icon: Settings },
+      ];
 
   const notifications = [
     {
@@ -29,8 +110,8 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
     },
     {
       id: 2,
-      title: 'AI Auto-Triage thành công',
-      desc: 'Ticket TCK-1004 đã được phân loại vào nhóm TECH_GUIDE (92% tự tin).',
+      title: 'Phân loại tự động thành công',
+      desc: 'Ticket TCK-1004 đã được phân loại vào nhóm Mạng & VPN (92% tự tin).',
       time: '25 phút trước',
       type: 'info'
     }
@@ -47,141 +128,257 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const getRoleBadge = (role?: string) => {
+    switch (role) {
+      case 'ADMIN':
+        return <span className="inline-flex items-center text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">Admin</span>;
+      case 'TEAM_LEAD':
+        return <span className="inline-flex items-center text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">Team Lead</span>;
+      case 'SUPPORT_AGENT':
+        return <span className="inline-flex items-center text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">IT Agent</span>;
+      case 'REQUESTER':
+        return <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Khách hàng</span>;
+      default:
+        return <span className="inline-flex items-center text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">Thành viên</span>;
+    }
+  };
+
+  const getInitials = (name?: string) => {
+    if (!name) return 'U';
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  const isNavItemActive = (itemPath: string) => {
+    const currentPath = location.pathname;
+    if (itemPath === '/dashboard') {
+      return currentPath === '/dashboard' || currentPath === '/';
+    }
+    if (itemPath === '/tickets/new') {
+      return currentPath === '/tickets/new';
+    }
+    if (itemPath === '/tickets') {
+      return currentPath === '/tickets' || (currentPath.startsWith('/tickets/') && currentPath !== '/tickets/new');
+    }
+    return currentPath === itemPath || (itemPath !== '/' && currentPath.startsWith(itemPath + '/'));
+  };
+
   return (
-    <div className="flex h-screen bg-[#070b14] text-slate-100 overflow-hidden selection:bg-indigo-500/20">
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-white/10 bg-slate-900/60 backdrop-blur-2xl hidden md:flex flex-col shadow-2xl relative z-10">
-        <div className="h-16 flex items-center px-6 border-b border-white/10">
-          <Link to="/dashboard" className="flex items-center gap-2.5 group">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-white font-black shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform">
-              AI
-            </div>
-            <span className="font-extrabold text-lg tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-slate-300">ServiceDesk</span>
-          </Link>
-        </div>
-        
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1.5">
-          {navItems.map((item) => {
-            const isActive = item.path === '/dashboard' 
-              ? (location.pathname === '/dashboard' || location.pathname === '/')
-              : location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path + '/'));
-            const Icon = item.icon;
-            
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all duration-200 group ${
-                  isActive 
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/25 font-bold' 
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white font-medium'
-                }`}
-              >
-                <Icon className={`h-4.5 w-4.5 ${isActive ? 'text-white' : 'group-hover:text-indigo-400 transition-colors'}`} />
-                <span className="text-sm">{item.label}</span>
-                {isActive && <div className="ml-auto w-1.5 h-4 rounded-full bg-white/60" />}
-              </Link>
-            );
-          })}
-        </nav>
-        
-        {/* User Profile & Logout */}
-        <div className="p-4 border-t border-white/10 bg-slate-950/40">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 p-[1.5px] shrink-0 shadow-md">
-                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="User" className="rounded-[10px] bg-slate-900 w-full h-full" />
+    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
+      {/* Mobile Drawer Overlay */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden animate-in fade-in duration-200">
+          <div 
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" 
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="fixed inset-y-0 left-0 w-64 bg-white p-4 shadow-xl z-10 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <img src="/avatar/AI_support.png" alt="ServiceDesk Logo" className="h-7 w-7 object-contain" />
+                  <span className="font-bold text-slate-900">ServiceDesk</span>
+                </div>
+                <button
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold truncate text-white">Administrator</span>
-                <span className="text-[11px] text-slate-400 truncate font-mono">admin@cskh.vn</span>
-              </div>
+
+              <nav className="py-4 space-y-1">
+                {navItems.map((item) => {
+                  const isActive = isNavItemActive(item.path);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-sm font-medium ${
+                        isActive 
+                          ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-100/80 shadow-2xs' 
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      <Icon className={`h-5 w-5 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
             </div>
-            
-            <button 
-              onClick={handleLogout}
-              title="Đăng xuất khỏi hệ thống"
-              className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all shrink-0 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
           </div>
         </div>
+      )}
+
+      {/* Desktop Sidebar */}
+      <aside 
+        className={`${
+          sidebarCollapsed ? 'w-20' : 'w-64'
+        } border-r border-slate-200 bg-white hidden md:flex flex-col relative z-10 justify-between transition-all duration-300 ease-in-out shrink-0`}
+      >
+        <div>
+          {/* Sidebar Top Brand Header */}
+          <div className={`h-16 flex items-center ${sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-5'} border-b border-slate-100 transition-all`}>
+            <Link to={isRequester ? "/tickets" : "/dashboard"} className="flex items-center gap-2.5 group overflow-hidden">
+              <img 
+                src="/avatar/AI_support.png" 
+                alt="AI Support" 
+                className="h-8 w-8 rounded-lg object-contain shrink-0 group-hover:scale-105 transition-transform" 
+              />
+              {!sidebarCollapsed && (
+                <span className="font-bold text-base tracking-tight text-slate-900 whitespace-nowrap animate-in fade-in duration-200">
+                  ServiceDesk
+                </span>
+              )}
+            </Link>
+
+            {!sidebarCollapsed && (
+              <button
+                onClick={toggleSidebar}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                title="Thu gọn thanh bên"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          
+          {/* Navigation Items */}
+          <nav className={`overflow-y-auto py-4 ${sidebarCollapsed ? 'px-2' : 'px-3'} space-y-1`}>
+            {navItems.map((item) => {
+              const isActive = isNavItemActive(item.path);
+              const Icon = item.icon;
+              
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  title={sidebarCollapsed ? item.label : undefined}
+                  className={`flex items-center ${sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2.5 rounded-xl transition-all text-sm font-medium ${
+                    isActive 
+                      ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-100/80 shadow-2xs' 
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600 transition-colors'}`} />
+                  {!sidebarCollapsed && (
+                    <span className="whitespace-nowrap truncate animate-in fade-in duration-200">{item.label}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Collapsed Expand Toggle Button at Bottom */}
+        {sidebarCollapsed && (
+          <div className="p-3 border-t border-slate-100 flex justify-center">
+            <button
+              onClick={toggleSidebar}
+              className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+              title="Mở rộng thanh bên"
+            >
+              <PanelLeftOpen className="w-5 h-5" />
+            </button>
+          </div>
+        )}
       </aside>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
-        <header className="h-16 border-b bg-background/80 backdrop-blur-md flex items-center justify-between px-6 sticky top-0 z-20">
-          <div className="flex items-center gap-4 md:hidden">
-            <button className="text-muted-foreground hover:text-foreground transition-colors">
+        <header className="h-16 border-b border-slate-200/80 bg-white flex items-center justify-between px-4 sm:px-6 sticky top-0 z-20 shadow-xs">
+          {/* Mobile Menu Button */}
+          <div className="flex items-center gap-3 md:hidden">
+            <button 
+              onClick={() => setMobileMenuOpen(true)}
+              className="text-slate-600 hover:text-slate-900 transition-colors p-2 rounded-lg hover:bg-slate-100 cursor-pointer"
+            >
               <Menu className="h-5 w-5" />
             </button>
           </div>
           
-          <div className="hidden md:flex items-center gap-2 max-w-md w-full">
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          {/* Spacious & Beautiful Global Search Bar */}
+          <div className="hidden md:flex items-center flex-1 max-w-xl lg:max-w-2xl mx-4">
+            <form onSubmit={handleGlobalSearchSubmit} className="relative w-full group">
+              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors">
+                <Search className="h-4 w-4" />
+              </div>
               <input 
+                ref={searchInputRef}
                 type="text" 
-                placeholder="Tìm kiếm ticket, khách hàng..." 
-                className="w-full bg-muted/50 border border-transparent focus:border-border rounded-full h-9 pl-9 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Tìm kiếm nhanh ticket, khách hàng, nội dung hỗ trợ..." 
+                className="w-full bg-slate-50/90 hover:bg-slate-100/80 focus:bg-white border border-slate-200/90 focus:border-indigo-500 rounded-xl h-10 pl-10 pr-10 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 shadow-2xs transition-all font-normal"
               />
-            </div>
+              {globalSearch && (
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center">
+                  <button 
+                    type="button" 
+                    onClick={() => setGlobalSearch('')}
+                    className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 cursor-pointer"
+                    title="Xóa tìm kiếm"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </form>
           </div>
 
           <div className="flex items-center gap-3 ml-auto">
-            {/* Header Create Ticket Action */}
-            <Link 
-              to="/tickets/new"
-              className="hidden sm:inline-flex items-center justify-center rounded-full text-xs font-semibold transition-all bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 gap-1.5 shadow-sm"
-            >
-              <Plus className="w-3.5 h-3.5" /> Tạo Ticket
-            </Link>
-
             {/* Notification Bell with Dropdown */}
-            <div className="relative">
+            <div className="relative" ref={notifRef}>
               <button 
                 onClick={() => {
                   setShowNotifications(!showNotifications);
+                  setShowUserMenu(false);
                   setUnreadCount(0);
                 }}
-                className="relative p-2 text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-muted"
+                className="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                title="Thông báo"
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="h-4.5 w-4.5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span>
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
                 )}
               </button>
 
               {/* Notification Popover */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border bg-card/95 backdrop-blur-xl shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2">
-                  <div className="flex items-center justify-between pb-3 border-b">
-                    <h4 className="text-sm font-bold flex items-center gap-2">
-                      <Bell className="w-4 h-4 text-primary" /> Thông báo hệ thống
+                <div className="absolute right-0 mt-1.5 w-80 sm:w-96 rounded-xl border border-slate-200 bg-white shadow-lg p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <h4 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                      <Bell className="w-3.5 h-3.5 text-slate-500" /> Thông báo
                     </h4>
                     <button 
                       onClick={() => setShowNotifications(false)}
-                      className="p-1 text-muted-foreground hover:text-foreground rounded-lg"
+                      className="p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 cursor-pointer"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   
-                  <div className="divide-y divide-border/50 max-h-72 overflow-y-auto mt-2">
+                  <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto mt-1">
                     {notifications.map((n) => (
-                      <div key={n.id} className="py-3 px-2 hover:bg-muted/40 rounded-xl transition-colors">
+                      <div key={n.id} className="py-2.5 px-2 hover:bg-slate-50 rounded-lg transition-colors">
                         <div className="flex items-start gap-2.5">
                           {n.type === 'danger' ? (
                             <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                           ) : (
-                            <CheckCircle2 className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                           )}
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-bold text-foreground">{n.title}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.desc}</p>
-                            <span className="text-[10px] text-muted-foreground/80 mt-1 block">{n.time}</span>
+                            <p className="text-xs font-semibold text-slate-800">{n.title}</p>
+                            <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.desc}</p>
+                            <span className="text-[10px] text-slate-400 mt-1 block">{n.time}</span>
                           </div>
                         </div>
                       </div>
@@ -190,16 +387,92 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
                 </div>
               )}
             </div>
+
+            {/* User Profile Dropdown */}
+            <div className="relative" ref={userMenuRef}>
+              <button
+                onClick={() => {
+                  setShowUserMenu(!showUserMenu);
+                  setShowNotifications(false);
+                }}
+                className="flex items-center gap-2.5 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer text-left"
+              >
+                <div className="shrink-0">
+                  <img 
+                    src={userAvatar} 
+                    alt="Avatar" 
+                    className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                    onError={(e) => {
+                      (e.target as HTMLElement).style.display = 'none';
+                    }}
+                  />
+                </div>
+
+                <div className="hidden lg:block leading-tight">
+                  <div className="text-xs font-medium text-slate-800 truncate max-w-[140px]">
+                    {currentUser?.full_name || 'Người dùng'}
+                  </div>
+                  <div className="text-[11px] text-slate-400 truncate max-w-[140px]">
+                    {currentUser?.email || 'admin@cskh.vn'}
+                  </div>
+                </div>
+
+                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
+                  showUserMenu ? 'rotate-180' : ''
+                }`} />
+              </button>
+
+              {/* Minimal Clean User Menu Popover */}
+              {showUserMenu && (
+                <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white shadow-lg p-1 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="space-y-0.5">
+                    <Link
+                      to="/profile"
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors"
+                    >
+                      <UserIcon className="w-4 h-4 text-slate-400" />
+                      <span>Hồ sơ cá nhân</span>
+                    </Link>
+
+                    {!isRequester && (
+                      <Link
+                        to="/settings"
+                        onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors"
+                      >
+                        <Settings className="w-4 h-4 text-slate-400" />
+                        <span>Cài đặt hệ thống</span>
+                      </Link>
+                    )}
+                  </div>
+
+                  <div className="pt-1 mt-1 border-t border-slate-100">
+                    <button
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto bg-muted/20">
+        <main className="flex-1 overflow-y-auto bg-[#f8fafc]">
           {children}
         </main>
       </div>
+
+      {/* Global Floating Chat Bubble Widget (Chỉ hiển thị cho Khách hàng / User) */}
+      {isRequester && <FloatingChatWidget />}
     </div>
   );
 };
 
 export default Layout;
+

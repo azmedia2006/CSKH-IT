@@ -9,7 +9,7 @@ from app.core.exceptions import NotFoundException
 
 async def generate_ticket_code(db: AsyncSession) -> str:
     # A simple ticket code generator e.g. TKT-20230815-XXXX
-    date_str = datetime.now(timezone.utc).strftime("%Y%m%d")
+    date_str = datetime.utcnow().strftime("%Y%m%d")
     unique_id = str(uuid.uuid4())[:4].upper()
     return f"TKT-{date_str}-{unique_id}"
 
@@ -49,7 +49,7 @@ async def create_ticket(db: AsyncSession, ticket_data: dict, requester_id: str) 
     sla_query = await db.execute(select(SLAPolicy).where(SLAPolicy.priority_level == db_priority))
     sla_policy = sla_query.scalars().first()
     
-    now = datetime.now(timezone.utc)
+    now = datetime.utcnow()
     first_response_due = None
     resolution_due = None
     
@@ -78,53 +78,63 @@ async def create_ticket(db: AsyncSession, ticket_data: dict, requester_id: str) 
     has_pii = PIIMasker.mask_text(ticket_data.get("description", "")) != ticket_data.get("description", "")
     ai_log = AILog(
         ticket_id=new_ticket.id,
-        agent_action="TRIAGE",
-        prompt_used="TRIAGE_PROMPT",
-        ai_response=ai_result.model_dump_json(),
-        confidence_score=ai_result.confidence_score,
-        pii_detected=has_pii
+        task_type="TRIAGE",
+        model_name="gemini-2.5-flash",
+        pii_detected=has_pii,
+        agent_action="AUTO_TRIAGE"
     )
     db.add(ai_log)
     
     await db.commit()
-    await db.refresh(new_ticket)
-    return new_ticket
+    return await get_ticket_by_id(db, new_ticket.id)
 
 async def get_tickets(db: AsyncSession, skip: int = 0, limit: int = 100):
     result = await db.execute(select(Ticket).order_by(Ticket.created_at.desc()).offset(skip).limit(limit))
     return result.scalars().all()
 
-async def get_ticket_by_id(db: AsyncSession, ticket_id: str) -> Ticket:
-    result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
+async def get_ticket_by_id(db: AsyncSession, ticket_id: str):
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Ticket)
+        .options(selectinload(Ticket.category), selectinload(Ticket.requester))
+        .where(Ticket.id == ticket_id)
+    )
     ticket = result.scalars().first()
     if not ticket:
         raise NotFoundException("Ticket not found")
-    return ticket
+    
+    t_dict = {c.name: getattr(ticket, c.name) for c in ticket.__table__.columns}
+    t_dict["category_name"] = ticket.category.name if ticket.category else None
+    t_dict["requester_name"] = ticket.requester.full_name if ticket.requester else None
+    return t_dict
 
-async def get_dashboard_stats(db: AsyncSession) -> dict:
-    now = datetime.now(timezone.utc)
+async def get_dashboard_stats(db: AsyncSession, requester_id: str | None = None) -> dict:
+    now = datetime.utcnow()
     
-    # NEW tickets count
-    new_count = await db.scalar(select(func.count(Ticket.id)).where(Ticket.status == "NEW"))
-    
-    # PROCESSING tickets count
-    processing_count = await db.scalar(select(func.count(Ticket.id)).where(Ticket.status == "PROCESSING"))
-    
-    # SLA Warning (Due in less than 2 hours but not resolved yet)
-    warning_threshold = now + timedelta(hours=2)
-    warning_count = await db.scalar(
+    q_new = select(func.count(Ticket.id)).where(Ticket.status == "NEW")
+    q_proc = select(func.count(Ticket.id)).where(Ticket.status == "PROCESSING")
+    q_warn = (
         select(func.count(Ticket.id))
         .where(Ticket.status.notin_(["RESOLVED", "CLOSED"]))
         .where(Ticket.resolution_due_at > now)
-        .where(Ticket.resolution_due_at <= warning_threshold)
+        .where(Ticket.resolution_due_at <= now + timedelta(hours=2))
     )
-    
-    # SLA Overdue (Due time passed and not resolved)
-    overdue_count = await db.scalar(
+    q_over = (
         select(func.count(Ticket.id))
         .where(Ticket.status.notin_(["RESOLVED", "CLOSED"]))
         .where(Ticket.resolution_due_at < now)
     )
+    
+    if requester_id:
+        q_new = q_new.where(Ticket.requester_id == requester_id)
+        q_proc = q_proc.where(Ticket.requester_id == requester_id)
+        q_warn = q_warn.where(Ticket.requester_id == requester_id)
+        q_over = q_over.where(Ticket.requester_id == requester_id)
+        
+    new_count = await db.scalar(q_new)
+    processing_count = await db.scalar(q_proc)
+    warning_count = await db.scalar(q_warn)
+    overdue_count = await db.scalar(q_over)
     
     return {
         "new_tickets": new_count or 0,

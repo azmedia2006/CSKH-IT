@@ -50,5 +50,18 @@ export const ticketApi = {
   summarizeHistory: async (id: string, comments: string[]) => {
     const response = await api.post(`/tickets/${id}/summarize`, { comments });
     return response.data;
+  },
+
+  getComments: async (id: string) => {
+    const response = await api.get(`/tickets/${id}/comments`);
+    return response.data;
+  },
+
+  addComment: async (id: string, content: string, is_internal = false) => {
+    const response = await api.post(`/tickets/${id}/comments`, {
+      content,
+      is_internal
+    });
+    return response.data;
   }
 };
