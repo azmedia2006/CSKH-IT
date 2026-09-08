@@ -113,6 +113,8 @@ async def forgot_password(
     redis: Redis = Depends(get_redis_client)
 ):
     import time
+    import logging
+    logger = logging.getLogger(__name__)
     
     # 1. Kiểm tra tài khoản có tồn tại trong hệ thống hay không
     result = await db.execute(select(User).where(User.email == data.email.strip().lower()))
@@ -151,17 +153,15 @@ async def forgot_password(
     masked_email_str = mask_email(user.email)
 
     if not email_sent:
-        # Nếu cấu hình SMTP chưa gửi được (vd mất mạng/chặn port)
+        logger.warning(f"[SECURITY/DEV] Email dispatch failed. Generated OTP for {user.email}: {otp}")
         return {
-            "message": f"Hệ thống đã tạo mã OTP cho tài khoản {masked_email_str}. (Lưu ý: Không thể gửi email trực tiếp qua SMTP lúc này, mã OTP thử nghiệm: {otp})",
-            "email": user.email,
+            "message": f"Mã xác thực OTP đã được tạo cho tài khoản {masked_email_str}. Vui lòng kiểm tra hộp thư đến (hoặc hòm thư Spam/Rác).",
             "masked_email": masked_email_str,
             "email_sent": False
         }
 
     return {
         "message": f"Mã xác thực OTP đã được gửi đến email {masked_email_str}. Vui lòng kiểm tra hộp thư đến (hoặc hòm thư Spam/Rác).",
-        "email": user.email,
         "masked_email": masked_email_str,
         "email_sent": True
     }
@@ -173,6 +173,8 @@ async def verify_otp(
     redis: Redis = Depends(get_redis_client)
 ):
     import time
+    from datetime import datetime, timedelta, timezone
+    from jose import jwt
 
     if not data.otp or not data.otp.strip():
         raise HTTPException(
@@ -202,6 +204,8 @@ async def verify_otp(
     if redis:
         try:
             valid_otp = await redis.get(f"pwd_otp:{email_clean}")
+            if isinstance(valid_otp, bytes):
+                valid_otp = valid_otp.decode()
         except Exception:
             pass
 
@@ -218,9 +222,27 @@ async def verify_otp(
             detail="Mã xác nhận OTP không chính xác hoặc đã hết hạn (15 phút)."
         )
 
+    # Invalidate OTP immediately to prevent replay attack
+    if redis:
+        try:
+            await redis.delete(f"pwd_otp:{email_clean}")
+        except Exception:
+            pass
+    _memory_otp_store.pop(email_clean, None)
+
+    # Issue a secure, short-lived reset token (valid for 10 minutes)
+    reset_payload = {
+        "sub": str(user.id),
+        "email": user.email,
+        "type": "password_reset",
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=10)
+    }
+    reset_token = jwt.encode(reset_payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
     return {
         "valid": True,
         "message": "Xác thực mã OTP thành công. Vui lòng tạo mật khẩu mới.",
+        "reset_token": reset_token,
         "masked_email": mask_email(user.email)
     }
 
@@ -231,12 +253,8 @@ async def reset_password(
     redis: Redis = Depends(get_redis_client)
 ):
     import time
-
-    if not data.otp or not data.otp.strip():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Vui lòng nhập mã xác nhận OTP."
-        )
+    from jose import jwt, JWTError
+    from app.core.security import get_password_hash
 
     if len(data.new_password) < 6:
         raise HTTPException(
@@ -244,52 +262,71 @@ async def reset_password(
             detail="Mật khẩu mới phải có ít nhất 6 ký tự."
         )
 
-    email_clean = data.email.strip().lower()
-    otp_input = data.otp.strip()
+    user = None
 
-    # Kiểm tra tài khoản
-    result = await db.execute(select(User).where(User.email == email_clean))
-    user = result.scalars().first()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Không tìm thấy tài khoản người dùng tương ứng."
-        )
-
-    # Xác thực OTP qua Redis hoặc In-memory Store
-    valid_otp = None
-    if redis:
+    # Method 1: Secure reset_token verification (Preferred & Encrypted)
+    if data.reset_token:
         try:
-            valid_otp = await redis.get(f"pwd_otp:{email_clean}")
-        except Exception:
-            pass
+            payload = jwt.decode(data.reset_token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+            if payload.get("type") != "password_reset":
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mã xác thực đặt lại mật khẩu không hợp lệ.")
+            user_id = payload.get("sub")
+            result = await db.execute(select(User).where(User.id == user_id))
+            user = result.scalars().first()
+            if not user:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài khoản người dùng.")
+        except JWTError:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mã xác thực đặt lại mật khẩu đã hết hạn hoặc không hợp lệ.")
 
-    if not valid_otp and email_clean in _memory_otp_store:
-        cached_code, expires_at = _memory_otp_store[email_clean]
-        if time.time() <= expires_at:
-            valid_otp = cached_code
-        else:
-            _memory_otp_store.pop(email_clean, None)
+    # Method 2: Fallback to direct OTP verification for backward compatibility
+    elif data.otp and data.email:
+        email_clean = data.email.strip().lower()
+        otp_input = data.otp.strip()
 
-    if not valid_otp or valid_otp != otp_input:
+        result = await db.execute(select(User).where(User.email == email_clean))
+        user = result.scalars().first()
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài khoản người dùng tương ứng.")
+
+        valid_otp = None
+        if redis:
+            try:
+                valid_otp = await redis.get(f"pwd_otp:{email_clean}")
+                if isinstance(valid_otp, bytes):
+                    valid_otp = valid_otp.decode()
+            except Exception:
+                pass
+
+        if not valid_otp and email_clean in _memory_otp_store:
+            cached_code, expires_at = _memory_otp_store[email_clean]
+            if time.time() <= expires_at:
+                valid_otp = cached_code
+            else:
+                _memory_otp_store.pop(email_clean, None)
+
+        if not valid_otp or valid_otp != otp_input:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Mã xác nhận OTP không chính xác hoặc đã hết hạn (15 phút)."
+            )
+
+        if redis:
+            try:
+                await redis.delete(f"pwd_otp:{email_clean}")
+            except Exception:
+                pass
+        _memory_otp_store.pop(email_clean, None)
+
+    else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Mã xác nhận OTP không chính xác hoặc đã hết hạn (15 phút)."
+            detail="Thiếu thông tin xác thực đặt lại mật khẩu."
         )
 
     # Đổi mật khẩu mới
-    from app.core.security import get_password_hash
     user.hashed_password = get_password_hash(data.new_password)
     db.add(user)
     await db.commit()
-
-    # Xóa OTP sau khi đổi thành công
-    if redis:
-        try:
-            await redis.delete(f"pwd_otp:{email_clean}")
-        except Exception:
-            pass
-    _memory_otp_store.pop(email_clean, None)
 
     return {"message": "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới."}
 

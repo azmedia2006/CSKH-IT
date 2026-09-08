@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { knowledgeApi } from '../services/knowledgeApi';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Layout } from '../components/Layout';
@@ -45,7 +47,7 @@ const DEFAULT_ARTICLES: Article[] = [
     steps: [
       'Vào Settings > Devices > Printers & Scanners > Chọn "Add a printer or scanner".',
       'Chọn "The printer that I want isn\'t listed" > Chọn "Add a printer using an IP address or hostname".',
-      'Nhập IP máy in (Tầng 2: 192.168.1.200, Tầng 3: 192.168.1.201, Tầng 4: 192.168.1.202).',
+      'Nhập IP máy in (địa chỉ IP được dán trực tiếp trên thân máy in tại tầng của bạn).',
       'Chọn Driver phù hợp (Canon Generic Plus UFR II hoặc HP Universal Print Driver) và in trang kiểm tra (Print Test Page).'
     ]
   },
@@ -77,7 +79,7 @@ const DEFAULT_ARTICLES: Article[] = [
     badge: 'Phổ biến',
     content: 'Để bảo vệ an toàn thông tin theo chuẩn bảo mật doanh nghiệp, mật khẩu tài khoản SSO cần được cập nhật định kỳ mỗi 90 ngày.',
     steps: [
-      'Truy cập cổng đăng nhập nội bộ tại sso.company.vn và nhấn vào "Quên mật khẩu".',
+      'Truy cập cổng đăng nhập nội bộ tại cổng đăng nhập tài khoản của doanh nghiệp và nhấn vào "Quên mật khẩu".',
       'Nhập địa chỉ email công vụ của bạn để nhận mã OTP xác thực khôi phục qua email.',
       'Nhập mã OTP 6 số và thiết lập mật khẩu mới (tối thiểu 8 ký tự, gồm chữ hoa, số và ký tự đặc biệt).',
       'Đăng nhập lại trên các ứng dụng liên kết (Outlook, Slack, VPN) với mật khẩu mới.'
@@ -97,7 +99,7 @@ const DEFAULT_ARTICLES: Article[] = [
       'Tải ứng dụng OpenVPN Client phiên bản tương thích với hệ điều hành của bạn.',
       'Nhập file cấu hình vpn-company-profile.ovpn được cấp bởi phòng IT.',
       'Nhập tài khoản đăng nhập và mã Authenticator OTP khi kết nối.',
-      'Kiểm tra địa chỉ IP nội bộ đã được cấp thành công (dải 10.8.0.x).'
+      'Kiểm tra địa chỉ IP nội bộ đã được cấp thành công theo hướng dẫn cấp phát bảo mật của phòng IT.'
     ]
   },
   {
@@ -210,7 +212,12 @@ export const KnowledgePage = () => {
     { id: 'SECURITY', label: 'Bảo mật & 2FA', icon: Shield },
   ];
 
-  const allArticles: Article[] = [...customArticles, ...DEFAULT_ARTICLES];
+  const { data: serverArticles } = useQuery({
+    queryKey: ['knowledgeArticles'],
+    queryFn: knowledgeApi.getArticles,
+  });
+  const baseArticles = serverArticles && serverArticles.length > 0 ? serverArticles : DEFAULT_ARTICLES;
+  const allArticles: Article[] = [...customArticles, ...baseArticles];
 
   const handleAskAi = (e: React.FormEvent) => {
     e.preventDefault();

@@ -6,9 +6,10 @@ import { ticketApi } from '../services/ticketApi';
 import { authApi } from '../services/authApi';
 import { 
   ArrowLeft, Sparkles, MessageSquare, Clock, Send, Bot, 
-  Check, Info, Tag, CheckCircle2, Edit3, X, SlidersHorizontal, Layers,
+  Check, Info, Tag, CheckCircle2, X, SlidersHorizontal, Layers,
   AlertCircle, RotateCcw, Star, Quote, Lock, Globe, User as UserIcon,
-  ShieldCheck, Calendar, ChevronRight, HelpCircle
+  ShieldCheck, Calendar, ChevronRight, HelpCircle, Copy, AlertTriangle,
+  FileText, CheckCircle, Zap, ChevronDown, ChevronUp, Maximize2, Minimize2
 } from 'lucide-react';
 import { MarkdownView } from '../components/MarkdownView';
 
@@ -25,11 +26,33 @@ interface CommentItem {
   created_at: string;
 }
 
+const QUICK_TEMPLATES = [
+  {
+    title: '📋 Xin ảnh/log lỗi',
+    text: 'Kính gửi Quý khách,\n\nĐể đội ngũ kỹ thuật có thể kiểm tra và xử lý nhanh nhất, xin Quý khách vui lòng cung cấp thêm:\n1. Ảnh chụp màn hình thông báo lỗi chi tiết.\n2. Thiết bị/trình duyệt đang sử dụng và các bước thao tác dẫn đến lỗi.\n\nTrân trọng cảm ơn Quý khách!'
+  },
+  {
+    title: '⚙️ Đang xử lý',
+    text: 'Chào Quý khách,\n\nBộ phận kỹ thuật đã tiếp nhận yêu cầu và đang tiến hành kiểm tra trên hệ thống. Chúng tôi sẽ cập nhật kết quả xử lý sớm nhất có thể.\n\nTrân trọng!'
+  },
+  {
+    title: '✅ Đã khắc phục',
+    text: 'Kính gửi Quý khách,\n\nSự cố trên đã được đội ngũ kỹ thuật kiểm tra và khắc phục hoàn tất. Quý khách vui lòng kiểm tra lại tính năng. Nếu vẫn cần hỗ trợ thêm, Quý khách hãy phản hồi ngay tại ticket này nhé.\n\nChúc Quý khách một ngày làm việc hiệu quả!'
+  },
+  {
+    title: '🔒 Ghi chú xác minh',
+    text: 'Đã kiểm tra log hệ thống: phát hiện timeout tại dịch vụ xác thực. Đang phối hợp cùng đội hạ tầng để khắc phục.'
+  }
+];
+
 export const TicketDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const [replyText, setReplyText] = useState('');
   const [isInternalNote, setIsInternalNote] = useState(false);
+  const [isExpandedComposer, setIsExpandedComposer] = useState(false);
+  const [isDescriptionCollapsed, setIsDescriptionCollapsed] = useState(false);
+  const [showTemplatesDropdown, setShowTemplatesDropdown] = useState(false);
   const [replyingTo, setReplyingTo] = useState<{
     id: string;
     author: string;
@@ -37,9 +60,19 @@ export const TicketDetailPage = () => {
   } | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [avatarVersion, setAvatarVersion] = useState(0);
   const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Auto-resize textarea when content changes
+  useEffect(() => {
+    if (replyTextareaRef.current && !isExpandedComposer) {
+      replyTextareaRef.current.style.height = 'auto';
+      const targetHeight = Math.min(Math.max(replyTextareaRef.current.scrollHeight, 84), 300);
+      replyTextareaRef.current.style.height = `${targetHeight}px`;
+    }
+  }, [replyText, isExpandedComposer]);
 
   // Helper parser for replying/quoting specific comments
   const parseCommentContent = (rawContent: string) => {
@@ -72,13 +105,14 @@ export const TicketDetailPage = () => {
     const next = { ...commentRatings, [commentId]: rating };
     setCommentRatings(next);
     localStorage.setItem('ticket_comment_ratings', JSON.stringify(next));
-    setSuccessNotice(`⭐ Đã ghi nhận đánh giá ${rating} sao cho phản hồi của Kỹ thuật viên!`);
+    setSuccessNotice(`⭐ Đã ghi nhận đánh giá ${rating} sao cho phản hồi!`);
     setTimeout(() => setSuccessNotice(null), 3500);
   };
 
-  const formatTicketDate = (dateStr?: string) => {
+  const formatTicketDate = (dateStr?: string | null) => {
     if (!dateStr) return '';
     const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '';
     const pad = (n: number) => n.toString().padStart(2, '0');
     const day = pad(d.getDate());
     const month = pad(d.getMonth() + 1);
@@ -88,11 +122,52 @@ export const TicketDetailPage = () => {
     return `${day}/${month}/${year} ${hours}:${minutes}`;
   };
 
-  // Manual Edit State
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editCategory, setEditCategory] = useState('');
-  const [editPriority, setEditPriority] = useState('');
-  const [editStatus, setEditStatus] = useState('');
+  const getSlaStatus = (dueAt?: string | null, doneAt?: string | null) => {
+    if (doneAt) {
+      const isLate = dueAt && new Date(doneAt) > new Date(dueAt);
+      return {
+        state: isLate ? 'completed_late' : 'completed_on_time',
+        badge: isLate ? 'Hoàn thành trễ' : 'Đúng chuẩn SLA',
+        color: isLate ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200',
+        detail: `Xong: ${formatTicketDate(doneAt)}`
+      };
+    }
+    if (!dueAt) {
+      return {
+        state: 'not_set',
+        badge: 'Trong 24h',
+        color: 'text-slate-600 bg-slate-100 border-slate-200',
+        detail: 'Đang theo dõi chuẩn'
+      };
+    }
+    const now = new Date();
+    const due = new Date(dueAt);
+    const diffMs = due.getTime() - now.getTime();
+    if (diffMs < 0) {
+      const hoursLate = Math.max(1, Math.round(Math.abs(diffMs) / (1000 * 60 * 60)));
+      return {
+        state: 'breached',
+        badge: 'Quá hạn SLA',
+        color: 'text-rose-700 bg-rose-50 border-rose-200 font-bold',
+        detail: `Trễ ${hoursLate >= 24 ? `${Math.floor(hoursLate / 24)} ngày` : `${hoursLate} giờ`}`
+      };
+    }
+    const hoursLeft = Math.round(diffMs / (1000 * 60 * 60));
+    if (hoursLeft <= 2) {
+      return {
+        state: 'urgent',
+        badge: 'Sắp hết hạn',
+        color: 'text-amber-800 bg-amber-100 border-amber-300 font-bold',
+        detail: `Còn ${Math.max(1, Math.round(diffMs / (1000 * 60)))} phút`
+      };
+    }
+    return {
+      state: 'active',
+      badge: 'Đang trong hạn',
+      color: 'text-indigo-700 bg-indigo-50 border-indigo-200 font-semibold',
+      detail: hoursLeft >= 24 ? `Còn ${Math.floor(hoursLeft / 24)} ngày` : `Còn ${hoursLeft} giờ`
+    };
+  };
 
   useEffect(() => {
     const handleAvatarChange = () => setAvatarVersion(v => v + 1);
@@ -194,13 +269,13 @@ export const TicketDetailPage = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['ticket', id] });
       if (variables.status === 'RESOLVED' || variables.status === 'CLOSED') {
-        setSuccessNotice('Đã đóng ticket thành công!');
+        setSuccessNotice('Đã đóng / giải quyết ticket thành công!');
       } else if (variables.status === 'PROCESSING') {
-        setSuccessNotice('Đã mở lại ticket thành công!');
+        setSuccessNotice('Đã chuyển trạng thái sang Đang xử lý!');
       } else {
         setSuccessNotice('Đã cập nhật thông tin ticket thành công!');
       }
-      setTimeout(() => setSuccessNotice(null), 3500);
+      setTimeout(() => setSuccessNotice(null), 3000);
     },
     onError: (err: any) => {
       setErrorNotice(err.response?.data?.detail || 'Lỗi khi cập nhật ticket.');
@@ -244,29 +319,6 @@ export const TicketDetailPage = () => {
       onSuccess: () => {
         classifyMutation.reset();
         setSuccessNotice('Đã áp dụng phân loại AI thành công!');
-        queryClient.invalidateQueries({ queryKey: ['ticket', id] });
-      }
-    });
-  };
-
-  const handleOpenManualEdit = () => {
-    setEditCategory(ticket?.category_id || ticket?.category_name || 'UNCATEGORIZED');
-    setEditPriority(ticket?.priority || 'P3');
-    setEditStatus(ticket?.status || 'NEW');
-    setIsEditModalOpen(true);
-  };
-
-  const handleSaveManualEdit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateTicketMutation.mutate({
-      category_id: editCategory,
-      priority: editPriority,
-      status: editStatus
-    }, {
-      onSuccess: () => {
-        setIsEditModalOpen(false);
-        setSuccessNotice('Đã cập nhật phân loại và trạng thái thành công!');
-        queryClient.invalidateQueries({ queryKey: ['ticket', id] });
       }
     });
   };
@@ -275,6 +327,13 @@ export const TicketDetailPage = () => {
     const isClosed = ticket?.status === 'RESOLVED' || ticket?.status === 'CLOSED';
     const nextStatus = isClosed ? 'PROCESSING' : 'RESOLVED';
     updateTicketMutation.mutate({ status: nextStatus });
+  };
+
+  const handleCopyCode = () => {
+    if (!ticket?.ticket_code) return;
+    navigator.clipboard.writeText(ticket.ticket_code);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 2000);
   };
 
   if (isTicketLoading) {
@@ -339,122 +398,132 @@ export const TicketDetailPage = () => {
     return 'Hướng dẫn Kỹ thuật';
   };
 
-  const getStatusBadge = (status: string) => {
-    switch(status) {
-      case 'NEW':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span> Mới tạo
-          </span>
-        );
-      case 'PROCESSING':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Đang xử lý
-          </span>
-        );
-      case 'RESOLVED':
-      case 'CLOSED':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã đóng
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-            {status}
-          </span>
-        );
-    }
-  };
-
-  const getPriorityBadge = (priority: string) => {
-    switch(priority) {
-      case 'P1':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> P1 - Khẩn cấp
-          </span>
-        );
-      case 'P2':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span> P2 - Cao
-          </span>
-        );
-      case 'P3':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span> P3 - Trung bình
-          </span>
-        );
-      case 'P4':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span> P4 - Thấp
-          </span>
-        );
-      default:
-        return <span className="text-xs font-semibold text-slate-700">{priority}</span>;
-    }
-  };
+  // SLA calculations
+  const responseSla = getSlaStatus(ticket.first_response_due_at, ticket.first_responded_at);
+  const resolutionSla = getSlaStatus(ticket.resolution_due_at, ticket.resolved_at || ticket.closed_at);
 
   return (
     <Layout>
-      <div className="flex flex-col h-full bg-[#f8fafc] text-slate-900 overflow-hidden">
+      <div className="flex flex-col h-[calc(100vh-64px)] bg-[#f8fafc] overflow-hidden">
         
-        {/* Top Navigation Bar */}
-        <div className="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 z-20 shadow-2xs">
-          <div className="flex items-center gap-3">
+        {/* COMPACT ALL-IN-ONE TOP TOOLBAR (Tích hợp quản lý gọn gàng trên thanh tiêu đề) */}
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 shrink-0 flex items-center justify-between gap-3 z-10 shadow-2xs flex-wrap sm:flex-nowrap">
+          
+          {/* Left: Navigation, Code, Title */}
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <Link 
               to="/tickets" 
-              className="p-2 hover:bg-slate-100 rounded-xl transition-colors text-slate-500 hover:text-slate-900 cursor-pointer border border-slate-200"
+              className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors text-slate-500 hover:text-slate-900 cursor-pointer border border-slate-200 shrink-0"
               title="Quay lại danh sách tickets"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="text-sm font-bold font-mono tracking-tight text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100">
-                  {ticket.ticket_code}
-                </span>
-                {getStatusBadge(ticket.status)}
-                {ticket.priority && getPriorityBadge(ticket.priority)}
-              </div>
-              <h1 className="text-base font-bold text-slate-900 mt-1 truncate max-w-2xl">
-                {ticket.title}
-              </h1>
-            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="group inline-flex items-center gap-1.5 text-xs font-bold font-mono tracking-tight text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200/80 transition-colors cursor-pointer shrink-0"
+              title="Sao chép mã ticket"
+            >
+              <span>{ticket.ticket_code}</span>
+              {copiedCode ? (
+                <Check className="w-3 h-3 text-emerald-600" />
+              ) : (
+                <Copy className="w-3 h-3 text-indigo-400 group-hover:text-indigo-700" />
+              )}
+            </button>
+
+            <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate min-w-0" title={ticket.title}>
+              {ticket.title}
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2.5 self-end sm:self-center">
+          {/* Right: Inline Quick Controls (Trạng thái, Độ ưu tiên, Danh mục, SLA, Nút Đóng) */}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
             {!isRequester && (
               <>
-                <button 
-                  onClick={handleOpenManualEdit}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer"
-                  title="Chỉnh sửa phân loại và trạng thái"
+                {/* Status Dropdown */}
+                <div className="relative">
+                  <select
+                    value={ticket.status}
+                    disabled={updateTicketMutation.isPending}
+                    onChange={(e) => updateTicketMutation.mutate({ status: e.target.value })}
+                    className="text-xs font-semibold px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer transition-all pr-7 appearance-none"
+                    title="Thay đổi trạng thái"
+                  >
+                    <option value="NEW">🟢 Mới tạo</option>
+                    <option value="PROCESSING">🟡 Đang xử lý</option>
+                    <option value="WAITING_CUSTOMER">🔵 Chờ khách phản hồi</option>
+                    <option value="RESOLVED">✅ Đã giải quyết</option>
+                    <option value="CLOSED">🔒 Đã đóng</option>
+                  </select>
+                  <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
+                {/* Priority Dropdown */}
+                <div className="relative">
+                  <select
+                    value={ticket.priority || 'P3'}
+                    disabled={updateTicketMutation.isPending}
+                    onChange={(e) => updateTicketMutation.mutate({ priority: e.target.value })}
+                    className="text-xs font-semibold px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer transition-all pr-7 appearance-none"
+                    title="Thay đổi mức độ ưu tiên"
+                  >
+                    <option value="P1">🔴 P1 - Khẩn cấp</option>
+                    <option value="P2">🟠 P2 - Cao</option>
+                    <option value="P3">🔵 P3 - Trung bình</option>
+                    <option value="P4">⚪ P4 - Thấp</option>
+                  </select>
+                  <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
+                {/* Category Dropdown */}
+                <div className="relative hidden md:block">
+                  <select
+                    value={ticket.category_id || 'UNCATEGORIZED'}
+                    disabled={updateTicketMutation.isPending}
+                    onChange={(e) => updateTicketMutation.mutate({ category_id: e.target.value })}
+                    className="text-xs font-semibold px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer transition-all pr-7 appearance-none max-w-[150px] truncate"
+                    title="Thay đổi danh mục"
+                  >
+                    <option value="ACCOUNT_AUTH">Tài khoản & Xác thực</option>
+                    <option value="SOFTWARE_BUG">Bug Phần mềm</option>
+                    <option value="NETWORK_INFRA">Hạ tầng Mạng</option>
+                    <option value="ACCESS_RESOURCE">Cấp quyền & Tài nguyên</option>
+                    <option value="DEVICE">Thiết bị & Máy in</option>
+                    <option value="TECH_GUIDE">Hướng dẫn Kỹ thuật</option>
+                    <option value="UNCATEGORIZED">Chưa phân loại</option>
+                  </select>
+                  <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
+                {/* Compact SLA Badge */}
+                <div 
+                  className={`hidden lg:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border font-medium ${responseSla.color}`}
+                  title={`Hạn phản hồi: ${ticket.first_response_due_at ? formatTicketDate(ticket.first_response_due_at) : 'Trong 4h'} | ${responseSla.detail}`}
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Sửa phân loại</span>
-                </button>
+                  <Clock className="w-3 h-3" />
+                  <span>{responseSla.badge}: {responseSla.detail}</span>
+                </div>
+
+                {/* AI Re-Triage */}
                 <button 
                   onClick={() => classifyMutation.mutate()}
                   disabled={classifyMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-                  title="AI Triage tự động phân loại lại"
+                  className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                  title="AI Triage phân tích lại"
                 >
                   <Sparkles className={`w-3.5 h-3.5 text-purple-600 ${classifyMutation.isPending ? 'animate-spin' : ''}`} />
-                  <span>{classifyMutation.isPending ? 'Đang phân tích...' : 'AI Phân loại lại'}</span>
+                  <span>AI Triage</span>
                 </button>
               </>
             )}
 
+            {/* Close / Reopen Ticket Button */}
             <button 
               onClick={handleCloseTicket}
               disabled={updateTicketMutation.isPending}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-50 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-2xs cursor-pointer disabled:opacity-50 ${
                 isTicketClosed
                   ? 'bg-slate-800 hover:bg-slate-900 text-white'
                   : 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -463,7 +532,7 @@ export const TicketDetailPage = () => {
               {isTicketClosed ? (
                 <>
                   <RotateCcw className="w-3.5 h-3.5" /> 
-                  <span>Mở lại Ticket</span>
+                  <span>Mở lại</span>
                 </>
               ) : (
                 <>
@@ -473,40 +542,40 @@ export const TicketDetailPage = () => {
               )}
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Global Notices */}
+        {/* Global Alert Banners */}
         {successNotice && (
-          <div className="bg-emerald-50 border-b border-emerald-200 px-6 py-2.5 flex items-center justify-between text-xs font-semibold text-emerald-800 animate-in slide-in-from-top duration-200">
+          <div className="bg-emerald-50 border-b border-emerald-200 px-6 py-2 flex items-center justify-between text-xs font-semibold text-emerald-800 shrink-0 animate-in slide-in-from-top duration-150">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              {successNotice}
+              <span>{successNotice}</span>
             </div>
             <button onClick={() => setSuccessNotice(null)} className="text-emerald-600 hover:text-emerald-800 p-1">✕</button>
           </div>
         )}
 
         {errorNotice && (
-          <div className="bg-rose-50 border-b border-rose-200 px-6 py-2.5 flex items-center justify-between text-xs font-semibold text-rose-800 animate-in slide-in-from-top duration-200">
+          <div className="bg-rose-50 border-b border-rose-200 px-6 py-2 flex items-center justify-between text-xs font-semibold text-rose-800 shrink-0 animate-in slide-in-from-top duration-150">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-rose-600" />
-              {errorNotice}
+              <span>{errorNotice}</span>
             </div>
             <button onClick={() => setErrorNotice(null)} className="text-rose-600 hover:text-rose-800 p-1">✕</button>
           </div>
         )}
 
-        {/* Main Content Area: 2 Columns */}
-        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        {/* FULL-WIDTH CONVERSATION STREAM + DOCKED EXPANDABLE COMPOSER (Không còn cột phải chiếm chỗ) */}
+        <div className="flex-1 flex flex-col h-full overflow-hidden">
           
-          {/* Left Column: Conversation Stream & Composer */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+          {/* Scrollable Conversation Stream */}
+          <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-12 py-5 space-y-4 max-w-6xl mx-auto w-full">
             
-            {/* AI Classification Suggestion Alert */}
+            {/* AI Triage Banner (nếu đang chạy) */}
             {classifyMutation.isSuccess && classifyMutation.data && (
-              <div className="p-4 sm:p-5 rounded-2xl border border-purple-200 bg-purple-50/60 flex flex-col sm:flex-row items-start gap-4 shadow-sm animate-in fade-in duration-200">
+              <div className="p-4 rounded-2xl border border-purple-200 bg-purple-50/80 flex flex-col sm:flex-row items-start gap-4 shadow-sm animate-in fade-in duration-150">
                 <div className="p-2.5 bg-purple-100 text-purple-700 rounded-xl shrink-0">
-                  <Sparkles className="w-6 h-6" />
+                  <Sparkles className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -518,7 +587,7 @@ export const TicketDetailPage = () => {
                     </h4>
                   </div>
                   
-                  <p className="text-xs sm:text-sm mt-1.5 text-slate-700 leading-relaxed">
+                  <p className="text-xs sm:text-sm mt-1 text-slate-700 leading-relaxed">
                     Đề xuất gán danh mục <span className="font-semibold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-md border border-indigo-200">[{getCategoryNameFromCode(classifyMutation.data.category || classifyMutation.data.category_code)}]</span> với mức ưu tiên <span className="font-semibold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md border border-rose-200">
                       {classifyMutation.data.priority === 'P1' ? 'P1 - Khẩn cấp' : classifyMutation.data.priority === 'P2' ? 'P2 - Cao' : classifyMutation.data.priority === 'P3' ? 'P3 - Trung bình' : 'P4 - Thấp'}
                     </span>.
@@ -546,21 +615,28 @@ export const TicketDetailPage = () => {
 
             {/* AI Summary Banner */}
             {summarizeMutation.isSuccess && summarizeMutation.data && (
-              <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-5 shadow-sm animate-in fade-in duration-200">
+              <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4 shadow-sm animate-in fade-in duration-150 relative">
+                <button 
+                  onClick={() => summarizeMutation.reset()}
+                  className="absolute top-3 right-3 text-slate-400 hover:text-slate-600 p-1"
+                  title="Đóng tóm tắt"
+                >
+                  <X className="w-4 h-4" />
+                </button>
                 <h4 className="font-bold text-slate-900 flex items-center gap-2 mb-2 text-xs uppercase tracking-wide">
-                  <Bot className="w-4 h-4 text-indigo-600" /> Tóm tắt lịch sử hỗ trợ bằng AI (Summarizer)
+                  <Bot className="w-4 h-4 text-indigo-600" /> Tóm tắt lịch sử hỗ trợ bằng AI
                 </h4>
-                <div className="bg-white p-4 rounded-xl border border-indigo-100 shadow-2xs">
+                <div className="bg-white p-4 rounded-xl border border-indigo-100 shadow-2xs text-xs text-slate-700 leading-relaxed">
                   <MarkdownView content={summarizeMutation.data.summary} />
                 </div>
               </div>
             )}
 
-            {/* Original Request Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-              <div className="px-5 py-4 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+            {/* Collapsible Original Request Card (Có nút thu gọn để dành toàn bộ không gian cho tin nhắn) */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden transition-all">
+              <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-2xs ring-2 ring-indigo-100">
+                  <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-2xs ring-2 ring-indigo-100">
                     <img 
                       src={getUserAvatar(ticket.requester_name, ticket.requester_id)} 
                       alt={ticket.requester_name || 'Khách hàng'}
@@ -574,216 +650,244 @@ export const TicketDetailPage = () => {
                       <span className="font-bold text-slate-900 text-sm">
                         {ticket.requester_name || 'Khách hàng'}
                       </span>
-                      <span className="text-[10px] font-semibold text-slate-600 bg-slate-200/70 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full">
                         Người tạo yêu cầu
                       </span>
+                      <span className="text-[11px] text-slate-400 hidden sm:inline">
+                        • Đã gửi lúc: {formatTicketDate(ticket.created_at)}
+                      </span>
                     </div>
-                    <span className="text-[11px] text-slate-400">
-                      Đã gửi lúc: {formatTicketDate(ticket.created_at)}
-                    </span>
                   </div>
                 </div>
 
-                <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
-                  {getCategoryLabel(ticket)}
-                </span>
-              </div>
-
-              <div className="p-5 sm:p-6 space-y-4">
-                <MarkdownView content={ticket.description || 'Không có mô tả chi tiết.'} />
-
-                {/* Quote Action for other users only (Never quote yourself!) */}
-                {currentUser?.id !== ticket.requester_id && (
-                  <div className="pt-3 border-t border-slate-100 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReplyingTo({
-                          id: 'original',
-                          author: ticket.requester_name || 'Khách hàng',
-                          text: ticket.description || ticket.title
-                        });
-                        setTimeout(() => replyTextareaRef.current?.focus(), 100);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 text-xs font-semibold transition-all cursor-pointer"
-                    >
-                      <Quote className="w-3.5 h-3.5" />
-                      <span>Trích dẫn yêu cầu này</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Conversation Timeline & Comments */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between px-1">
-                <h3 className="text-xs font-bold text-slate-700 flex items-center gap-2 uppercase tracking-wider">
-                  <MessageSquare className="w-4 h-4 text-indigo-600" /> 
-                  Lịch sử trao đổi & Phản hồi ({comments.length})
-                </h3>
-              </div>
-
-              {comments.length === 0 ? (
-                <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-slate-200 text-slate-400 space-y-1">
-                  <p className="text-xs font-semibold">Chưa có phản hồi nào được ghi nhận</p>
-                  <p className="text-[11px] text-slate-400">Hãy nhập nội dung bên dưới để trao đổi trực tiếp.</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200">
+                    {getCategoryLabel(ticket)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsDescriptionCollapsed(!isDescriptionCollapsed)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
+                    title={isDescriptionCollapsed ? "Mở rộng mô tả yêu cầu" : "Thu gọn mô tả để đọc tin nhắn"}
+                  >
+                    {isDescriptionCollapsed ? (
+                      <>
+                        <ChevronDown className="w-3.5 h-3.5" />
+                        <span>Mở rộng mô tả</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronUp className="w-3.5 h-3.5" />
+                        <span>Thu gọn</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  {comments.map((cmt, idx) => {
-                    const isStaff = cmt.user_role === 'ADMIN' || cmt.user_role === 'SUPPORT_AGENT' || cmt.user_role === 'TEAM_LEAD' || cmt.user_role?.toUpperCase().includes('SUPPORT');
-                    const isOwnMessage = currentUser?.id === cmt.user_id;
-                    const rating = commentRatings[cmt.id] || 0;
-                    const { replyAuthor, replySnippet, cleanContent } = parseCommentContent(cmt.content);
+              </div>
 
-                    return (
-                      <div 
-                        key={cmt.id} 
-                        className={`rounded-2xl border transition-all shadow-2xs overflow-hidden ${
-                          cmt.is_internal 
-                            ? 'bg-amber-50/60 border-amber-200' 
-                            : isStaff 
-                              ? 'bg-white border-indigo-200/80 ring-1 ring-indigo-500/5' 
-                              : 'bg-white border-slate-200'
-                        }`}
+              {!isDescriptionCollapsed && (
+                <div className="p-5 space-y-3 animate-in fade-in duration-150">
+                  <div className="text-sm text-slate-800 leading-relaxed font-normal">
+                    <MarkdownView content={ticket.description || 'Không có mô tả chi tiết.'} />
+                  </div>
+
+                  {/* Quote Action for staff */}
+                  {currentUser?.id !== ticket.requester_id && (
+                    <div className="pt-2 border-t border-slate-100 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyingTo({
+                            id: 'original',
+                            author: ticket.requester_name || 'Khách hàng',
+                            text: ticket.description || ticket.title
+                          });
+                          setTimeout(() => replyTextareaRef.current?.focus(), 100);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 text-xs font-semibold transition-all cursor-pointer"
                       >
-                        {/* Comment Header */}
-                        <div className={`px-5 py-3 border-b flex items-center justify-between flex-wrap gap-2 ${
-                          cmt.is_internal ? 'bg-amber-100/40 border-amber-200/80' : 'bg-slate-50/60 border-slate-100'
-                        }`}>
-                          <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-2xs ${
-                              isStaff ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white'
-                            }`}>
-                              <img 
-                                src={getUserAvatar(cmt.user_name, cmt.user_id)} 
-                                alt={cmt.user_name || 'User'} 
-                                className="w-full h-full object-cover"
-                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                              />
-                              <span>{(cmt.user_name || 'U')[0].toUpperCase()}</span>
-                            </div>
-
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-slate-900 text-xs">
-                                {cmt.user_name || (isStaff ? 'Kỹ thuật viên' : 'Khách hàng')}
-                              </span>
-                              
-                              {cmt.is_internal ? (
-                                <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                  <Lock className="w-3 h-3" /> Ghi chú nội bộ
-                                </span>
-                              ) : isStaff ? (
-                                <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                  <ShieldCheck className="w-3 h-3 text-indigo-600" /> Đội ngũ Hỗ trợ
-                                </span>
-                              ) : (
-                                <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-                                  Khách hàng
-                                </span>
-                              )}
-
-                              {isOwnMessage && (
-                                <span className="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded">
-                                  (Bạn)
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-3 text-[11px] text-slate-400">
-                            <span>{formatTicketDate(cmt.created_at)}</span>
-                            <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-[10px] text-slate-500">
-                              #{idx + 1}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Comment Body */}
-                        <div className="p-5 space-y-3">
-                          {/* Quoted context preview if exists */}
-                          {replyAuthor && (
-                            <div className="p-2.5 rounded-xl bg-slate-50 border-l-4 border-indigo-500 text-xs text-slate-700">
-                              <span className="font-semibold text-indigo-900">Trích dẫn @{replyAuthor}:</span>{' '}
-                              <span className="italic text-slate-600">"{replySnippet}"</span>
-                            </div>
-                          )}
-
-                          <MarkdownView content={cleanContent} />
-
-                          {/* Footer Actions: Rating (for customer) and Quote (for other users) */}
-                          <div className="pt-3 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
-                            {/* 5-Star Rating: Only on Staff responses, visible to Requester */}
-                            {isStaff && !cmt.is_internal && isRequester ? (
-                              <div className="flex items-center gap-2 bg-amber-50/60 px-3 py-1 rounded-xl border border-amber-200/60">
-                                <span className="text-[11px] font-semibold text-amber-900">Đánh giá hỗ trợ:</span>
-                                <div className="flex items-center gap-0.5">
-                                  {[1, 2, 3, 4, 5].map((star) => (
-                                    <button
-                                      key={star}
-                                      type="button"
-                                      onClick={() => handleRateComment(cmt.id, star)}
-                                      className="p-0.5 text-slate-300 hover:text-amber-400 transition-colors cursor-pointer"
-                                      title={`Đánh giá ${star} sao`}
-                                    >
-                                      <Star className={`w-3.5 h-3.5 ${
-                                        star <= rating 
-                                          ? 'fill-amber-400 text-amber-400' 
-                                          : 'text-slate-300'
-                                      }`} />
-                                    </button>
-                                  ))}
-                                </div>
-                                {rating > 0 && (
-                                  <span className="text-[10px] font-bold text-amber-700">
-                                    {rating}/5 ⭐
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              <div></div>
-                            )}
-
-                            {/* Quote button (NEVER show on your own messages!) */}
-                            {!isOwnMessage && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setReplyingTo({
-                                    id: cmt.id,
-                                    author: cmt.user_name || (isStaff ? 'Kỹ thuật viên' : 'Khách hàng'),
-                                    text: cleanContent
-                                  });
-                                  setTimeout(() => replyTextareaRef.current?.focus(), 100);
-                                }}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 text-xs font-semibold transition-all cursor-pointer ml-auto"
-                              >
-                                <Quote className="w-3.5 h-3.5" />
-                                <span>Trích dẫn</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div ref={messagesEndRef} />
+                        <Quote className="w-3.5 h-3.5" />
+                        <span>Trích dẫn yêu cầu này</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
 
-            {/* Unified Modern Interactive Composer (Reply Box) */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mt-6">
+            {/* Conversation Header */}
+            <div className="flex items-center justify-between px-1 pt-1">
+              <h3 className="text-xs font-bold text-slate-700 flex items-center gap-2 uppercase tracking-wider">
+                <MessageSquare className="w-4 h-4 text-indigo-600" /> 
+                Lịch sử trao đổi & Phản hồi ({comments.length})
+              </h3>
+            </div>
+
+            {/* Comments Feed List */}
+            {comments.length === 0 ? (
+              <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-slate-200 text-slate-400 space-y-1">
+                <p className="text-xs font-semibold">Chưa có phản hồi nào được ghi nhận</p>
+                <p className="text-[11px] text-slate-400">Hãy nhập nội dung bên dưới để trao đổi với khách hàng.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {comments.map((cmt, idx) => {
+                  const isStaff = cmt.user_role === 'ADMIN' || cmt.user_role === 'AGENT' || cmt.user_name?.includes('Admin') || cmt.user_name === 'System Administrator';
+                  const isOwnMessage = currentUser?.id === cmt.user_id || (currentUser?.full_name && cmt.user_name === currentUser.full_name);
+                  const { replyAuthor, replySnippet, cleanContent } = parseCommentContent(cmt.content);
+
+                  return (
+                    <div 
+                      key={cmt.id || idx}
+                      className={`rounded-2xl border transition-all overflow-hidden ${
+                        cmt.is_internal 
+                          ? 'bg-amber-50/40 border-amber-200/90 shadow-2xs' 
+                          : isStaff 
+                            ? 'bg-white border-indigo-100 shadow-2xs ring-1 ring-indigo-50' 
+                            : 'bg-white border-slate-200 shadow-2xs'
+                      }`}
+                    >
+                      {/* Comment Header */}
+                      <div className={`px-5 py-3 border-b flex items-center justify-between flex-wrap gap-2 ${
+                        cmt.is_internal 
+                          ? 'bg-amber-100/50 border-amber-200/80 text-amber-900' 
+                          : isStaff 
+                            ? 'bg-indigo-50/40 border-slate-100 text-slate-900' 
+                            : 'bg-slate-50/80 border-slate-100 text-slate-900'
+                      }`}>
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden shadow-2xs">
+                            <img 
+                              src={getUserAvatar(cmt.user_name, cmt.user_id)} 
+                              alt={cmt.user_name || 'User'}
+                              className="w-full h-full object-cover"
+                              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                            />
+                            <span>{(cmt.user_name || 'U')[0].toUpperCase()}</span>
+                          </div>
+
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-sm text-slate-900">
+                              {cmt.user_name || (isStaff ? 'Đội ngũ Hỗ trợ' : 'Khách hàng')}
+                            </span>
+
+                            {isStaff ? (
+                              <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                <ShieldCheck className="w-3 h-3 text-indigo-600" /> Đội ngũ Hỗ trợ
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                                Khách hàng
+                              </span>
+                            )}
+
+                            {isOwnMessage && (
+                              <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-1.5 py-0.2 rounded-md">
+                                (Bạn)
+                              </span>
+                            )}
+
+                            {cmt.is_internal && (
+                              <span className="text-[10px] font-bold text-amber-800 bg-amber-200/80 border border-amber-300 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                <Lock className="w-3 h-3" /> Ghi chú nội bộ
+                              </span>
+                            )}
+
+                            {cmt.is_ai_generated && (
+                              <span className="text-[10px] font-semibold text-purple-700 bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                <Sparkles className="w-3 h-3 text-purple-600" /> AI Draft
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                          <span>{formatTicketDate(cmt.created_at)}</span>
+                          <span className="font-mono text-slate-300">#{idx + 1}</span>
+                        </div>
+                      </div>
+
+                      {/* Comment Body */}
+                      <div className="p-5 space-y-3">
+                        {/* Quoted Preview */}
+                        {replyAuthor && (
+                          <div className="p-2.5 bg-slate-50 border-l-4 border-indigo-400 rounded-r-xl text-xs text-slate-600 italic">
+                            <span className="font-semibold text-indigo-700 not-italic">@{replyAuthor}:</span> {replySnippet}...
+                          </div>
+                        )}
+
+                        <div className="text-sm text-slate-800 leading-relaxed font-normal">
+                          <MarkdownView content={cleanContent} />
+                        </div>
+
+                        {/* Footer Actions */}
+                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2 text-xs">
+                          {isStaff && isRequester ? (
+                            <div className="flex items-center gap-1 text-slate-500">
+                              <span className="text-[11px]">Đánh giá:</span>
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <button
+                                  key={star}
+                                  type="button"
+                                  onClick={() => handleRateComment(cmt.id, star)}
+                                  className="p-1 hover:scale-110 transition-transform cursor-pointer"
+                                >
+                                  <Star 
+                                    className={`w-3.5 h-3.5 ${
+                                      (commentRatings[cmt.id] || 0) >= star
+                                        ? 'text-amber-400 fill-amber-400'
+                                        : 'text-slate-300 hover:text-amber-300'
+                                    }`} 
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <div></div>
+                          )}
+
+                          {!isOwnMessage && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyingTo({
+                                  id: cmt.id,
+                                  author: cmt.user_name || (isStaff ? 'Kỹ thuật viên' : 'Khách hàng'),
+                                  text: cleanContent
+                                });
+                                setTimeout(() => replyTextareaRef.current?.focus(), 100);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 text-xs font-semibold transition-all cursor-pointer ml-auto"
+                            >
+                              <Quote className="w-3.5 h-3.5" />
+                              <span>Trích dẫn</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </div>
+
+          {/* DOCKED EXPANDABLE COMPOSER (Tự động co giãn & có thể mở rộng toàn bộ tin nhắn) */}
+          <div className={`shrink-0 bg-white border-t border-slate-200 shadow-md transition-all ${
+            isExpandedComposer ? 'fixed inset-x-0 bottom-0 top-16 z-40 p-6 flex flex-col bg-white' : ''
+          }`}>
+            
+            <div className={`max-w-6xl mx-auto w-full ${isExpandedComposer ? 'flex-1 flex flex-col h-full' : ''}`}>
               
-              {/* Header Tabs: Public Reply vs Internal Note (Staff only) */}
-              <div className="px-5 py-3 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2">
+              {/* Header Toolbar: Tabs + AI Quick Tools + Templates + Expand toggle */}
+              <div className="px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2 rounded-t-xl">
                 {!isRequester ? (
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setIsInternalNote(false)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                         !isInternalNote 
                           ? 'bg-indigo-600 text-white shadow-2xs' 
                           : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
@@ -794,7 +898,7 @@ export const TicketDetailPage = () => {
                     <button
                       type="button"
                       onClick={() => setIsInternalNote(true)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                         isInternalNote 
                           ? 'bg-amber-600 text-white shadow-2xs' 
                           : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
@@ -802,48 +906,97 @@ export const TicketDetailPage = () => {
                     >
                       <Lock className="w-3.5 h-3.5" /> Ghi chú nội bộ
                     </button>
+
+                    {/* Quick Templates Dropdown */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setShowTemplatesDropdown(!showTemplatesDropdown)}
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Zap className="w-3 h-3 text-amber-500" />
+                        <span>Mẫu nhanh</span>
+                        <ChevronDown className="w-3 h-3 text-slate-400" />
+                      </button>
+
+                      {showTemplatesDropdown && (
+                        <div className="absolute left-0 bottom-full mb-1 w-72 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                          <div className="text-[11px] font-bold text-slate-400 px-2 py-1 uppercase tracking-wider">
+                            Chọn mẫu câu phản hồi
+                          </div>
+                          {QUICK_TEMPLATES.map((tmpl, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => {
+                                setReplyText(tmpl.text);
+                                if (tmpl.title.includes('Ghi chú')) setIsInternalNote(true);
+                                setShowTemplatesDropdown(false);
+                                setTimeout(() => replyTextareaRef.current?.focus(), 100);
+                              }}
+                              className="w-full text-left px-2.5 py-2 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg text-xs text-slate-700 transition-colors flex flex-col gap-0.5 cursor-pointer"
+                            >
+                              <span className="font-semibold">{tmpl.title}</span>
+                              <span className="text-[11px] text-slate-400 truncate">{tmpl.text.slice(0, 45)}...</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <MessageSquare className="w-4 h-4 text-indigo-600" /> Gửi phản hồi / Bổ sung thông tin
+                      <MessageSquare className="w-4 h-4 text-indigo-600" /> Nhập tin nhắn phản hồi
                     </span>
                   </div>
                 )}
 
-                {/* AI Assistant Quick Tools */}
-                {!isRequester && (
-                  <div className="flex items-center gap-2">
-                    <button 
-                      type="button"
-                      onClick={() => suggestMutation.mutate()}
-                      disabled={suggestMutation.isPending}
-                      className="text-xs font-semibold px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl transition-all inline-flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
-                      title="AI Copilot tự động gợi ý câu trả lời nháp từ cơ sở tri thức"
-                    >
-                      <Sparkles className={`w-3.5 h-3.5 text-indigo-600 ${suggestMutation.isPending ? 'animate-spin' : ''}`} />
-                      <span>{suggestMutation.isPending ? 'AI đang soạn thảo...' : 'Gợi ý AI (Copilot)'}</span>
-                    </button>
-                    <button 
-                      type="button"
-                      onClick={() => summarizeMutation.mutate()}
-                      disabled={summarizeMutation.isPending}
-                      className="text-xs font-semibold px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl transition-all inline-flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
-                      title="Tóm tắt ngắn gọn lịch sử trao đổi"
-                    >
-                      <Bot className={`w-3.5 h-3.5 text-slate-600 ${summarizeMutation.isPending ? 'animate-bounce' : ''}`} />
-                      <span>Tóm tắt</span>
-                    </button>
-                  </div>
-                )}
+                {/* AI Assistant & Expand/Contract Tools */}
+                <div className="flex items-center gap-2">
+                  {!isRequester && (
+                    <>
+                      <button 
+                        type="button"
+                        onClick={() => suggestMutation.mutate()}
+                        disabled={suggestMutation.isPending}
+                        className="text-xs font-semibold px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg transition-all inline-flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
+                        title="AI Copilot tự động gợi ý câu trả lời nháp từ cơ sở tri thức"
+                      >
+                        <Sparkles className={`w-3.5 h-3.5 text-indigo-600 ${suggestMutation.isPending ? 'animate-spin' : ''}`} />
+                        <span>{suggestMutation.isPending ? 'AI đang soạn...' : 'Gợi ý AI'}</span>
+                      </button>
+                      <button 
+                        type="button"
+                        onClick={() => summarizeMutation.mutate()}
+                        disabled={summarizeMutation.isPending}
+                        className="text-xs font-semibold px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg transition-all inline-flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50"
+                        title="Tóm tắt ngắn gọn lịch sử trao đổi"
+                      >
+                        <Bot className={`w-3.5 h-3.5 text-slate-600 ${summarizeMutation.isPending ? 'animate-bounce' : ''}`} />
+                        <span>Tóm tắt</span>
+                      </button>
+                    </>
+                  )}
+
+                  {/* Toggle Fullscreen / Expand Composer */}
+                  <button
+                    type="button"
+                    onClick={() => setIsExpandedComposer(!isExpandedComposer)}
+                    className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
+                    title={isExpandedComposer ? "Thu nhỏ ô soạn thảo" : "Mở rộng tối đa ô soạn thảo"}
+                  >
+                    {isExpandedComposer ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               {/* Active Quoted Banner */}
               {replyingTo && (
-                <div className="mx-5 mt-4 p-3 bg-indigo-50/80 border border-indigo-200 rounded-xl flex items-center justify-between gap-2 text-xs text-indigo-950 animate-in fade-in duration-150">
+                <div className="mx-4 sm:mx-6 mt-2.5 p-2 bg-indigo-50/80 border border-indigo-200 rounded-xl flex items-center justify-between gap-2 text-xs text-indigo-950 animate-in fade-in duration-150">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Quote className="w-4 h-4 text-indigo-600 shrink-0" />
-                    <div className="truncate">
+                    <Quote className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                    <div className="truncate text-xs">
                       <span className="font-bold">Đang trích dẫn @{replyingTo.author}:</span>{' '}
                       <span className="italic text-slate-600 truncate">"{replyingTo.text.slice(0, 70)}..."</span>
                     </div>
@@ -854,279 +1007,88 @@ export const TicketDetailPage = () => {
                     className="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-white transition-colors cursor-pointer shrink-0"
                     title="Hủy trích dẫn"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
 
-              {/* Reply Form */}
-              <form onSubmit={handleSendReply} className="p-5 space-y-4">
+              {/* Form Textarea - Auto-resizing + Manual resize-y (Không còn bị cụt khi tin nhắn dài!) */}
+              <form onSubmit={handleSendReply} className={`p-4 sm:p-5 space-y-3 ${isExpandedComposer ? 'flex-1 flex flex-col' : ''}`}>
                 <textarea 
                   ref={replyTextareaRef}
                   required
-                  rows={5}
+                  rows={isExpandedComposer ? 16 : 3}
                   onKeyDown={handleKeyDown}
-                  className={`w-full resize-none border rounded-xl p-4 text-sm font-normal focus:outline-none transition-all leading-relaxed ${
+                  className={`w-full resize-y border rounded-xl p-3.5 text-sm font-normal focus:outline-none transition-all leading-relaxed ${
+                    isExpandedComposer ? 'flex-1 h-full' : 'min-h-[84px] max-h-[360px]'
+                  } ${
                     isInternalNote 
-                      ? 'border-amber-200 bg-amber-50/30 focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900 placeholder-amber-400/80' 
+                      ? 'border-amber-300 bg-amber-50/40 focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900 placeholder-amber-500/70' 
                       : 'border-slate-200 bg-slate-50/40 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-900 placeholder-slate-400'
                   }`}
                   placeholder={
                     isInternalNote 
-                      ? "🔒 Nhập ghi chú nội bộ (Chỉ nhân viên và quản trị viên mới nhìn thấy)..."
+                      ? "🔒 Nhập ghi chú nội bộ (Chỉ nhân viên & quản trị viên mới nhìn thấy)..."
                       : isRequester
-                        ? "Nhập câu hỏi hoặc phản hồi thêm cho đội ngũ kỹ thuật viên..."
-                        : "Nhập nội dung phản hồi gửi trực tiếp cho khách hàng..."
+                        ? "Nhập nội dung phản hồi hoặc thông tin bổ sung cho kỹ thuật viên..."
+                        : "Nhập nội dung phản hồi gửi trực tiếp cho khách hàng (ô soạn tự động mở rộng theo độ dài tin nhắn)..."
                   }
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                 />
 
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <span className="hidden sm:inline">Phím tắt:</span>
-                    <kbd className="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-[11px] font-mono text-slate-600">
-                      Ctrl + Enter
-                    </kbd>
-                    <span>để gửi nhanh</span>
+                <div className="flex items-center justify-between flex-wrap gap-2 pt-1 shrink-0">
+                  <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                    <span>Phím tắt</span>
+                    <kbd className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] font-mono text-slate-600">Ctrl</kbd>
+                    <span>+</span>
+                    <kbd className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] font-mono text-slate-600">Enter</kbd>
+                    <span>để gửi nhanh • Kéo góc dưới ô nhập để mở rộng thêm</span>
                   </div>
 
-                  <button 
-                    type="submit"
-                    disabled={addCommentMutation.isPending || !replyText.trim()}
-                    className={`inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs text-white transition-all shadow-2xs disabled:opacity-50 cursor-pointer ${
-                      isInternalNote 
-                        ? 'bg-amber-600 hover:bg-amber-700' 
-                        : 'bg-indigo-600 hover:bg-indigo-700'
-                    }`}
-                  >
-                    {addCommentMutation.isPending ? (
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    ) : (
-                      <>
-                        <span>{isInternalNote ? 'Lưu ghi chú' : 'Gửi phản hồi'}</span>
-                        <Send className="w-3.5 h-3.5" />
-                      </>
+                  <div className="flex items-center gap-2">
+                    {replyText.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setReplyText('')}
+                        className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700 cursor-pointer"
+                      >
+                        Xóa nháp
+                      </button>
                     )}
-                  </button>
+
+                    <button
+                      type="submit"
+                      disabled={!replyText.trim() || addCommentMutation.isPending}
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50 ${
+                        isInternalNote
+                          ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                          : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                      }`}
+                    >
+                      {addCommentMutation.isPending ? (
+                        <>
+                          <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          <span>Đang gửi...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>{isInternalNote ? 'Lưu ghi chú' : 'Gửi phản hồi'}</span>
+                          <Send className="w-3.5 h-3.5" />
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </form>
+
             </div>
-
-          </div>
-
-          {/* Right Column: Ticket Meta Sidebar */}
-          <div className="w-full lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-slate-200 bg-white p-6 space-y-6 shrink-0 overflow-y-auto">
-            
-            {/* Ticket Properties */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
-                <Info className="w-4 h-4 text-indigo-600" /> Thông tin Ticket
-              </h3>
-
-              <div className="space-y-3 text-xs">
-                <div>
-                  <span className="text-slate-400 block mb-1">Mã Ticket</span>
-                  <span className="font-mono font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100 inline-block">
-                    {ticket.ticket_code}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block mb-1">Trạng thái</span>
-                  <div>{getStatusBadge(ticket.status)}</div>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block mb-1">Mức độ ưu tiên</span>
-                  <div>{ticket.priority && getPriorityBadge(ticket.priority)}</div>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block mb-1">Danh mục sự cố</span>
-                  <span className="font-semibold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 inline-block">
-                    {getCategoryLabel(ticket)}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block mb-1">Người tạo yêu cầu</span>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center font-bold text-[10px] text-slate-700">
-                      {(ticket.requester_name || 'U')[0].toUpperCase()}
-                    </div>
-                    <span className="font-semibold text-slate-800">
-                      {ticket.requester_name || 'Khách hàng'}
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block mb-1">Thời gian khởi tạo</span>
-                  <span className="text-slate-700 font-medium">
-                    {formatTicketDate(ticket.created_at)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* SLA Policy Tracking */}
-            <div className="space-y-3 pt-4 border-t border-slate-100">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
-                <Clock className="w-4 h-4 text-amber-600" /> Cam kết dịch vụ (SLA)
-              </h3>
-
-              <div className="space-y-2.5 text-xs">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-                  <span className="text-slate-500 font-medium block">Hạn phản hồi đầu tiên:</span>
-                  <span className="font-bold text-slate-800 block">
-                    {ticket.first_response_due_at ? formatTicketDate(ticket.first_response_due_at) : 'Trong vòng 4 giờ'}
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-                  <span className="text-slate-500 font-medium block">Hạn giải quyết sự cố:</span>
-                  <span className="font-bold text-slate-800 block">
-                    {ticket.resolution_due_at ? formatTicketDate(ticket.resolution_due_at) : 'Trong vòng 24 giờ'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Actions Panel */}
-            {!isRequester && (
-              <div className="space-y-3 pt-4 border-t border-slate-100">
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
-                  <SlidersHorizontal className="w-4 h-4 text-indigo-600" /> Thao tác nhanh
-                </h3>
-
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={handleOpenManualEdit}
-                    className="w-full text-left px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 transition-colors cursor-pointer flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Edit3 className="w-3.5 h-3.5 text-slate-500" /> Đổi phân loại & Trạng thái
-                    </span>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => classifyMutation.mutate()}
-                    disabled={classifyMutation.isPending}
-                    className="w-full text-left px-3.5 py-2.5 bg-purple-50 hover:bg-purple-100 rounded-xl text-xs font-semibold text-purple-700 border border-purple-200 transition-colors cursor-pointer flex items-center justify-between disabled:opacity-50"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-purple-600" /> Chạy lại AI Triage
-                    </span>
-                    <ChevronRight className="w-3.5 h-3.5 text-purple-400" />
-                  </button>
-                </div>
-              </div>
-            )}
 
           </div>
 
         </div>
 
       </div>
-
-      {/* Manual Edit Modal */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100">
-                  <SlidersHorizontal className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Chỉnh sửa phân loại bằng tay</h3>
-                  <p className="text-[11px] text-slate-400">Thay đổi trực tiếp danh mục, mức ưu tiên & trạng thái</p>
-                </div>
-              </div>
-              <button 
-                type="button" 
-                onClick={() => setIsEditModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveManualEdit} className="p-5 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-indigo-600" /> Danh mục hỗ trợ
-                </label>
-                <select
-                  value={editCategory}
-                  onChange={(e) => setEditCategory(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  <option value="ACCOUNT_AUTH">Tài khoản & Xác thực (ACCOUNT_AUTH)</option>
-                  <option value="SOFTWARE_BUG">Bug Phần mềm (SOFTWARE_BUG)</option>
-                  <option value="NETWORK_INFRA">Hạ tầng Mạng (NETWORK_INFRA)</option>
-                  <option value="ACCESS_RESOURCE">Cấp quyền & Tài nguyên (ACCESS_RESOURCE)</option>
-                  <option value="DEVICE">Thiết bị & Máy in (DEVICE)</option>
-                  <option value="TECH_GUIDE">Hướng dẫn Kỹ thuật (TECH_GUIDE)</option>
-                  <option value="UNCATEGORIZED">Chưa phân loại (UNCATEGORIZED)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                  <Tag className="w-3.5 h-3.5 text-indigo-600" /> Mức độ ưu tiên
-                </label>
-                <select
-                  value={editPriority}
-                  onChange={(e) => setEditPriority(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  <option value="P1">P1 - Khẩn cấp (Sự cố toàn hệ thống)</option>
-                  <option value="P2">P2 - Cao (Ảnh hưởng tiến độ công việc)</option>
-                  <option value="P3">P3 - Trung bình (Vấn đề thông thường)</option>
-                  <option value="P4">P4 - Thấp (Yêu cầu tư vấn/hướng dẫn)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-indigo-600" /> Trạng thái Ticket
-                </label>
-                <select
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  <option value="NEW">Mới tạo (NEW)</option>
-                  <option value="PROCESSING">Đang xử lý (PROCESSING)</option>
-                  <option value="RESOLVED">Đã giải quyết (RESOLVED)</option>
-                  <option value="CLOSED">Đóng Ticket (CLOSED)</option>
-                </select>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={updateTicketMutation.isPending}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-2xs transition-all disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {updateTicketMutation.isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </Layout>
   );
 };

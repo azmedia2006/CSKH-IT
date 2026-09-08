@@ -1,4 +1,5 @@
-from pydantic import BaseModel, EmailStr
+﻿from pydantic import BaseModel, EmailStr
+from typing import Optional
 
 class Token(BaseModel):
     access_token: str
@@ -24,6 +25,7 @@ class VerifyOtpRequest(BaseModel):
     otp: str
 
 class ResetPasswordRequest(BaseModel):
-    email: EmailStr
-    otp: str | None = None
+    email: Optional[EmailStr] = None
+    otp: Optional[str] = None
+    reset_token: Optional[str] = None
     new_password: str
