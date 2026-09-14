@@ -27,6 +27,7 @@ export interface Ticket {
   status: TicketStatus;
   requester_id: string;
   assigned_agent_id?: string;
+  assigned_agent_name?: string | null;
   first_response_due_at?: string;
   first_responded_at?: string;
   resolution_due_at?: string;

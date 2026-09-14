@@ -89,14 +89,15 @@ async def create_ticket(db: AsyncSession, ticket_data: dict, requester_id: str) 
     return await get_ticket_by_id(db, new_ticket.id)
 
 async def get_tickets(db: AsyncSession, skip: int = 0, limit: int = 100):
-    result = await db.execute(select(Ticket).order_by(Ticket.created_at.desc()).offset(skip).limit(limit))
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(select(Ticket).options(selectinload(Ticket.category), selectinload(Ticket.requester), selectinload(Ticket.assigned_agent)).order_by(Ticket.created_at.desc()).offset(skip).limit(limit))
     return result.scalars().all()
 
 async def get_ticket_by_id(db: AsyncSession, ticket_id: str):
     from sqlalchemy.orm import selectinload
     result = await db.execute(
         select(Ticket)
-        .options(selectinload(Ticket.category), selectinload(Ticket.requester))
+        .options(selectinload(Ticket.category), selectinload(Ticket.requester), selectinload(Ticket.assigned_agent))
         .where(Ticket.id == ticket_id)
     )
     ticket = result.scalars().first()
@@ -106,6 +107,7 @@ async def get_ticket_by_id(db: AsyncSession, ticket_id: str):
     t_dict = {c.name: getattr(ticket, c.name) for c in ticket.__table__.columns}
     t_dict["category_name"] = ticket.category.name if ticket.category else None
     t_dict["requester_name"] = ticket.requester.full_name if ticket.requester else None
+    t_dict["assigned_agent_name"] = ticket.assigned_agent.full_name if ticket.assigned_agent else None
     return t_dict
 
 async def get_dashboard_stats(db: AsyncSession, requester_id: str | None = None) -> dict:

@@ -180,6 +180,17 @@ export const TicketDetailPage = () => {
     };
   }, []);
 
+  const { data: usersList = [] } = useQuery({
+    queryKey: ['usersList'],
+    queryFn: () => authApi.getCurrentUser().then(() => ticketApi.getTickets().then(() => api.get('/users/').then(r => r.data).catch(() => []))),
+    staleTime: 5 * 60 * 1000,
+    enabled: true
+  });
+
+  const availableAgents = (usersList || []).filter((u: any) => 
+    u.role_name === 'SUPPORT_AGENT' || u.role_name === 'TEAM_LEAD' || u.role_name === 'ADMIN'
+  );
+
   const { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
     queryFn: authApi.getCurrentUser,
@@ -479,6 +490,25 @@ export const TicketDetailPage = () => {
 
             {!isRequester && (
               <>
+                {/* Assigned Agent Dropdown */}
+                <div className="relative">
+                  <select
+                    value={ticket.assigned_agent_id || ''}
+                    disabled={updateTicketMutation.isPending}
+                    onChange={(e) => updateTicketMutation.mutate({ assigned_agent_id: e.target.value || null })}
+                    className="text-xs font-semibold px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer transition-all pr-7 appearance-none"
+                    title="Phân công nhân viên xử lý"
+                  >
+                    <option value="">👤 Chưa phân công</option>
+                    {availableAgents.map((agent: any) => (
+                      <option key={agent.id} value={agent.id}>
+                        👤 {agent.full_name} ({agent.role_name === 'TEAM_LEAD' ? 'Lead' : (agent.role_name === 'ADMIN' ? 'Admin' : 'Agent')})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
                 {/* Status Dropdown */}
                 <div className="relative">
                   <select

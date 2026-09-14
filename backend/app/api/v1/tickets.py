@@ -37,7 +37,8 @@ async def list_tickets(
     
     query = select(Ticket).options(
         selectinload(Ticket.category),
-        selectinload(Ticket.requester)
+        selectinload(Ticket.requester),
+        selectinload(Ticket.assigned_agent)
     )
     
     # Phân quyền: Người dùng (REQUESTER) chỉ xem được Ticket do chính mình tạo
@@ -69,6 +70,7 @@ async def list_tickets(
             "requester_id": t.requester_id,
             "requester_name": t.requester.full_name if t.requester else None,
             "assigned_agent_id": t.assigned_agent_id,
+            "assigned_agent_name": t.assigned_agent.full_name if t.assigned_agent else None,
             "priority": t.priority,
             "is_escalated": t.is_escalated,
             "ai_suggested_priority": t.ai_suggested_priority,

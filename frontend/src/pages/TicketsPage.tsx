@@ -473,6 +473,7 @@ export const TicketsPage = () => {
                     <th className="px-4 py-3">Tiêu đề</th>
                     <th className="px-4 py-3">Danh mục</th>
                     <th className="px-4 py-3">Mức ưu tiên</th>
+                    <th className="px-4 py-3">Phân công</th>
                     <th className="px-4 py-3">Độ tự tin AI</th>
                     <th className="px-4 py-3">Trạng thái</th>
                     <th className="px-4 py-3">Thời gian</th>
@@ -538,6 +539,18 @@ export const TicketsPage = () => {
                         {/* Priority */}
                         <td className="px-4 py-3 align-middle">
                           {getPriorityBadge(t.priority)}
+                        </td>
+
+                        {/* Phân công */}
+                        <td className="px-4 py-3 align-middle">
+                          {t.assigned_agent_name ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                              <User className="w-3 h-3 text-indigo-600" />
+                              <span className="truncate max-w-[110px]">{t.assigned_agent_name}</span>
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-400 italic">Chưa phân công</span>
+                          )}
                         </td>
 
                         {/* AI Confidence */}
