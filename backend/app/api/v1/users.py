@@ -195,6 +195,19 @@ async def admin_update_user(
     if not target_user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng.")
 
+    # Bảo vệ tài khoản Admin tổng không thể bị khóa hoặc hạ quyền
+    if target_user.email == "admin@cskh.vn":
+        if data.is_active is False:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Đây là tài khoản Quản trị viên tổng (Super Admin), không thể khóa tài khoản này!"
+            )
+        if data.role_name and data.role_name != "ADMIN":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Đây là tài khoản Quản trị viên tổng (Super Admin), không thể hạ quyền!"
+            )
+
     if data.full_name is not None:
         target_user.full_name = data.full_name
     if data.department is not None:
@@ -250,6 +263,25 @@ async def delete_user(
     target_user = result.scalars().first()
     if not target_user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng.")
+
+    if target_user.email == "admin@cskh.vn":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Đây là tài khoản Quản trị viên tổng (Super Admin), không thể xóa tài khoản này!"
+        )
+
+    # Bảo vệ tài khoản Admin tổng không thể bị khóa hoặc hạ quyền
+    if target_user.email == "admin@cskh.vn":
+        if data.is_active is False:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Đây là tài khoản Quản trị viên tổng (Super Admin), không thể khóa tài khoản này!"
+            )
+        if data.role_name and data.role_name != "ADMIN":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Đây là tài khoản Quản trị viên tổng (Super Admin), không thể hạ quyền!"
+            )
 
     await db.delete(target_user)
     await db.commit()

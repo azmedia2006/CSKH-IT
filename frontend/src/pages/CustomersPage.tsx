@@ -168,6 +168,10 @@ export const CustomersPage = () => {
 
   const handleToggleActive = (user: UserItem) => {
     setActiveMenuId(null);
+    if (user.email === 'admin@cskh.vn') {
+      alert('Đây là tài khoản Quản trị viên tổng (Super Admin), không thể khóa tài khoản này!');
+      return;
+    }
     updateUserMutation.mutate({
       id: user.id,
       payload: { is_active: !user.is_active }
@@ -201,6 +205,10 @@ export const CustomersPage = () => {
   const handleEditUserSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
+    if (editingUser.email === 'admin@cskh.vn' && !editingUser.is_active) {
+      alert('Đây là tài khoản Quản trị viên tổng (Super Admin), không thể khóa tài khoản này!');
+      return;
+    }
     updateUserMutation.mutate({
       id: editingUser.id,
       payload: {
