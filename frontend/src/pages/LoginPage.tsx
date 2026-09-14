@@ -33,7 +33,7 @@ export const LoginPage = () => {
       if (response?.credential) {
         setIsGoogleLoggingIn(true);
         setError('');
-        googleAuthApi.loginWithGoogle({ credential: response.credential })
+        googleAuthApi.loginWithGoogle({ credential: response.credential, is_register: false })
           .then(async (data) => {
             localStorage.setItem('token', data.access_token);
             try {
@@ -90,7 +90,7 @@ export const LoginPage = () => {
     const processGoogleToken = (tokenData: { credential?: string; access_token?: string }) => {
       setIsGoogleLoggingIn(true);
       setError('');
-      googleAuthApi.loginWithGoogle(tokenData)
+      googleAuthApi.loginWithGoogle({ ...tokenData, is_register: false })
         .then(async (data) => {
           localStorage.setItem('token', data.access_token);
           try {
@@ -251,7 +251,16 @@ export const LoginPage = () => {
           {error && (
             <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium animate-in slide-in-from-top-1 flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></div>
-              {error}
+              <div className="flex-1 leading-relaxed">
+                <span>{error}</span>
+                {error.includes('Đăng ký') && (
+                  <div className="mt-1.5">
+                    <Link to="/register" className="font-bold underline text-indigo-700 hover:text-indigo-800">
+                      👉 Bấm vào đây để sang trang Đăng ký ngay
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

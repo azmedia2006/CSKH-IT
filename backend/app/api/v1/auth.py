@@ -379,6 +379,7 @@ def get_google_auth_config() -> dict:
 class GoogleLoginPayload(BaseModel):
     credential: Optional[str] = None
     access_token: Optional[str] = None
+    is_register: Optional[bool] = False
 
 @router.get("/google-config")
 async def get_google_public_config():
@@ -464,8 +465,14 @@ async def login_with_google(
     result = await db.execute(select(User).where(User.email == email_clean))
     user = result.scalars().first()
 
-    # Nếu chưa có tài khoản, tự động tạo mới với role REQUESTER
+    # Nếu chưa có tài khoản
     if not user:
+        if not payload.is_register:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Tài khoản Google này chưa được đăng ký trong hệ thống. Vui lòng chuyển sang trang Đăng ký để tạo tài khoản mới."
+            )
+        # Nếu đang ở luồng Đăng ký (is_register=True), tạo mới với role REQUESTER
         role_res = await db.execute(select(Role).where(Role.role_name == "REQUESTER"))
         role = role_res.scalars().first()
         if not role:
