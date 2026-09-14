@@ -25,6 +25,64 @@ export const LoginPage = () => {
       .catch((e) => console.warn('Could not load Google auth config', e));
   }, []);
 
+  // Google One-Tap: Hiển thị popup tài khoản Google ở góc trên bên phải màn hình
+  React.useEffect(() => {
+    if (!googleConfig.enabled || !googleConfig.client_id) return;
+
+    const onCredentialReceived = (response: any) => {
+      if (response?.credential) {
+        setIsGoogleLoggingIn(true);
+        setError('');
+        googleAuthApi.loginWithGoogle({ credential: response.credential })
+          .then(async (data) => {
+            localStorage.setItem('token', data.access_token);
+            try {
+              const user = await authApi.getCurrentUser();
+              if (user?.role_name === 'REQUESTER') {
+                navigate('/tickets');
+              } else {
+                navigate('/dashboard');
+              }
+            } catch {
+              navigate('/dashboard');
+            }
+          })
+          .catch((err: any) => {
+            console.error('Google One Tap login error:', err);
+            setError(err.response?.data?.detail || 'Đăng nhập Google thất bại.');
+          })
+          .finally(() => {
+            setIsGoogleLoggingIn(false);
+          });
+      }
+    };
+
+    const displayOneTap = () => {
+      const google = (window as any).google;
+      if (google?.accounts?.id) {
+        try {
+          google.accounts.id.initialize({
+            client_id: googleConfig.client_id,
+            callback: onCredentialReceived,
+            auto_select: false,
+            cancel_on_tap_outside: false
+          });
+          google.accounts.id.prompt();
+        } catch (e) {
+          console.warn('Google One Tap prompt warning:', e);
+        }
+      }
+    };
+
+    displayOneTap();
+    const interval = setInterval(displayOneTap, 800);
+    const timeout = setTimeout(() => clearInterval(interval), 4000);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, [googleConfig, navigate]);
+
   // Initialize Google Identity Services (GSI)
   React.useEffect(() => {
     if (!googleConfig.enabled || !googleConfig.client_id) return;
