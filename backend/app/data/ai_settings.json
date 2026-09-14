@@ -71,9 +71,9 @@
       "key": "AQ.Ab8RN6Im-T3OVWyK63Cxw1UuNX2ff0JLVRThhD6MSvkKhT6pTQ",
       "is_active": true,
       "status": "ACTIVE",
-      "total_requests": 5,
+      "total_requests": 6,
       "failed_requests": 0,
-      "last_used_at": 1788829137,
+      "last_used_at": 1789414944,
       "last_error": null,
       "rate_limited_until": 0,
       "created_at": 1787134402
@@ -84,9 +84,9 @@
       "key": "AQ.Ab8RN6K_K7Trqu_i2oHMWhiqGEhV0xBBEHpFOGGSyMJYg3h6tQ",
       "is_active": true,
       "status": "ACTIVE",
-      "total_requests": 3,
+      "total_requests": 4,
       "failed_requests": 0,
-      "last_used_at": 1788829128,
+      "last_used_at": 1789410738,
       "last_error": null,
       "rate_limited_until": 0,
       "created_at": 1787134656

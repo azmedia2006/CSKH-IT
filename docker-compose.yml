@@ -28,14 +28,13 @@ services:
     volumes:
       - ./backend:/app
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/servicedesk
+      - DATABASE_URL=mysql+aiomysql://root:2PDmSF7T6bSG7xbW@mysql_styb-mysql_sTYb-1:3306/servicedesk
       - REDIS_URL=redis://redis:6379/0
       - HOST=0.0.0.0
       - PORT=8000
       - JWT_SECRET_KEY=super-secret-key-for-local-dev
       - AI_PROVIDER=openai
     depends_on:
-      - db
       - redis
 
   frontend:
@@ -61,6 +60,7 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./ssl:/etc/nginx/ssl:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
     depends_on:
       - frontend
       - backend

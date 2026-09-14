@@ -263,7 +263,7 @@ export const LoginPage = () => {
                 type="email"
                 required
                 className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 transition-all font-normal"
-                placeholder="example@gmail.com"
+                id="login-email" placeholder="example@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -272,7 +272,7 @@ export const LoginPage = () => {
 
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700">Mật khẩu</label>
+              <label htmlFor="login-password" className="text-xs font-semibold text-slate-700">Mật khẩu</label>
               <Link 
                 to="/forgot-password" 
                 className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold hover:underline"
@@ -286,7 +286,7 @@ export const LoginPage = () => {
                 type={showPassword ? 'text' : 'password'}
                 required
                 className="w-full pl-9 pr-10 py-2 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 transition-all font-normal"
-                placeholder="••••••••"
+                id="login-password" placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -294,7 +294,7 @@ export const LoginPage = () => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-0.5 rounded cursor-pointer"
-                title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -308,7 +308,7 @@ export const LoginPage = () => {
           <button
             type="submit"
             disabled={loginMutation.isPending}
-            className="w-full mt-2 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-2xs disabled:opacity-70 cursor-pointer text-xs"
+            className="w-full mt-2 py-3 min-h-[44px] bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-2xs disabled:opacity-70 cursor-pointer text-xs"
           >
             {loginMutation.isPending ? (
               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -333,7 +333,7 @@ export const LoginPage = () => {
           type="button"
           disabled={isGoogleLoggingIn}
           onClick={handleGoogleLogin}
-          className="w-full py-2.5 px-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-semibold flex items-center justify-center gap-2.5 transition-colors shadow-2xs text-xs cursor-pointer hover:border-slate-300 disabled:opacity-60"
+          className="w-full py-3 px-4 min-h-[44px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-semibold flex items-center justify-center gap-2.5 transition-colors shadow-2xs text-xs cursor-pointer hover:border-slate-300 disabled:opacity-60"
         >
           {isGoogleLoggingIn ? (
             <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>

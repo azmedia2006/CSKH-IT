@@ -28,15 +28,11 @@ class Ticket(BaseModel):
     resolution_due_at = Column(DateTime, nullable=True)
     resolved_at = Column(DateTime, nullable=True)
     closed_at = Column(DateTime, nullable=True)
-    
-    # AI Summary
     ai_summary = Column(Text, nullable=True)
 
-    # Relationships
     requester = relationship("User", foreign_keys=[requester_id], back_populates="tickets_requested")
     assigned_agent = relationship("User", foreign_keys=[assigned_agent_id], back_populates="tickets_assigned")
     category = relationship("Category", back_populates="tickets")
-    
     comments = relationship("Comment", back_populates="ticket", cascade="all, delete-orphan")
     attachments = relationship("Attachment", back_populates="ticket", cascade="all, delete-orphan")
-    ai_logs = relationship("AILog", back_populates="ticket", cascade="all, delete-orphan")
+    ai_logs = relationship("AILog", back_populates="ticket")

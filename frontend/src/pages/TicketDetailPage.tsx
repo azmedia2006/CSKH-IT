@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import { ticketApi } from '../services/ticketApi';
 import { authApi } from '../services/authApi';
+import { api } from '../services/api';
 import { 
   ArrowLeft, Sparkles, MessageSquare, Clock, Send, Bot, 
   Check, Info, Tag, CheckCircle2, X, SlidersHorizontal, Layers,
@@ -182,7 +183,7 @@ export const TicketDetailPage = () => {
 
   const { data: usersList = [] } = useQuery({
     queryKey: ['usersList'],
-    queryFn: () => authApi.getCurrentUser().then(() => ticketApi.getTickets().then(() => api.get('/users/').then(r => r.data).catch(() => []))),
+    queryFn: () => authApi.getCurrentUser().then(() => ticketApi.getTickets().then(() => api.get('/users/').then((r: any) => r.data).catch(() => []))),
     staleTime: 5 * 60 * 1000,
     enabled: true
   });

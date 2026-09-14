@@ -123,6 +123,41 @@ async def upload_attachment(
     await db.refresh(attachment)
     return {"id": attachment.id, "file_name": attachment.file_name}
 
+@router.get("/public-recent")
+async def get_public_recent_tickets(
+    db: AsyncSession = Depends(get_db)
+):
+    """Cung cấp danh sách ticket gần đây công khai cho trang giới thiệu (ẩn thông tin cá nhân)"""
+    from sqlalchemy.future import select
+    from sqlalchemy.orm import selectinload
+    
+    query = (
+        select(Ticket)
+        .options(
+            selectinload(Ticket.category),
+            selectinload(Ticket.assigned_agent)
+        )
+        .order_by(Ticket.created_at.desc())
+        .limit(8)
+    )
+    result = await db.execute(query)
+    tickets = result.scalars().all()
+    
+    return [
+        {
+            "id": t.id,
+            "ticket_code": t.ticket_code,
+            "title": t.title,
+            "category_name": t.category.name if t.category else "Chưa phân loại",
+            "priority": t.priority,
+            "status": t.status,
+            "assigned_agent_name": t.assigned_agent.full_name if t.assigned_agent else None,
+            "resolution_due_at": t.resolution_due_at.isoformat() if t.resolution_due_at else None,
+            "created_at": t.created_at.isoformat() if t.created_at else None
+        }
+        for t in tickets
+    ]
+
 @router.get("/{ticket_id}", response_model=TicketResponse)
 async def get_ticket(
     ticket_id: str,
@@ -365,3 +400,5 @@ async def delete_ticket(
         "message": f"Đã xóa thành công ticket {ticket_code}",
         "ticket_id": ticket_id
     }
+
+
