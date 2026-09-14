@@ -13,7 +13,13 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
-    allowedHosts: true,
+    allowedHosts: [
+      'azmedia247.com',
+      'www.azmedia247.com',
+      '160.22.106.224',
+      'localhost',
+      '127.0.0.1'
+    ],
     watch: {
       usePolling: true,
       interval: 100,
