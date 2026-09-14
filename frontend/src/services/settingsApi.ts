@@ -220,3 +220,29 @@ export const settingsApi = {
     return response.data;
   },
 };
+
+export interface GoogleAuthSettings {
+  enabled: boolean;
+  client_id: string;
+  client_secret: string;
+  redirect_uri: string;
+}
+
+export const googleAuthApi = {
+  getSettings: async (): Promise<GoogleAuthSettings> => {
+    const res = await api.get('/settings/google');
+    return res.data;
+  },
+  updateSettings: async (data: Partial<GoogleAuthSettings>): Promise<GoogleAuthSettings> => {
+    const res = await api.put('/settings/google', data);
+    return res.data;
+  },
+  getPublicConfig: async (): Promise<{ enabled: boolean; client_id: string; redirect_uri: string }> => {
+    const res = await api.get('/auth/google-config');
+    return res.data;
+  },
+  loginWithGoogle: async (payload: { credential?: string; access_token?: string }): Promise<{ access_token: string; token_type: string }> => {
+    const res = await api.post('/auth/google', payload);
+    return res.data;
+  }
+};

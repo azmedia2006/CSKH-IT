@@ -370,3 +370,53 @@ async def test_prompt_playground(
             "error": str(e),
             "stats": config.get("stats")
         }
+
+# --- GOOGLE OAUTH SETTINGS ---
+import json
+from pathlib import Path
+
+GOOGLE_SETTINGS_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "google_settings.json"
+
+class GoogleAuthSettingsRequest(BaseModel):
+    enabled: Optional[bool] = False
+    client_id: Optional[str] = ""
+    client_secret: Optional[str] = ""
+    redirect_uri: Optional[str] = ""
+
+def load_google_settings() -> dict:
+    if GOOGLE_SETTINGS_FILE.exists():
+        try:
+            with open(GOOGLE_SETTINGS_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {
+        "enabled": False,
+        "client_id": "",
+        "client_secret": "",
+        "redirect_uri": ""
+    }
+
+def save_google_settings(data: dict):
+    GOOGLE_SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(GOOGLE_SETTINGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+@router.get("/google")
+async def get_google_auth_settings(
+    current_user: User = Depends(get_current_user)
+):
+    """Lấy toàn bộ cấu hình Google OAuth"""
+    return load_google_settings()
+
+@router.put("/google")
+async def update_google_auth_settings(
+    request: GoogleAuthSettingsRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Cập nhật cấu hình Google OAuth"""
+    current = load_google_settings()
+    updates = request.model_dump(exclude_unset=True)
+    current.update(updates)
+    save_google_settings(current)
+    return current

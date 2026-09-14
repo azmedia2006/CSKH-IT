@@ -7,10 +7,10 @@ import { Layout } from '../components/Layout';
 import {
   Sparkles, Shield, Clock, Bell, Save, Check, Key, RefreshCw, Plus,
   Trash2, Play, CheckCircle2, AlertCircle, AlertTriangle, Copy,
-  Sliders, History, Terminal, CheckSquare, Zap, ExternalLink, X, Edit2, Cpu
+  Sliders, History, Terminal, CheckSquare, Zap, ExternalLink, X, Edit2, Cpu, Globe, Eye, EyeOff
 } from 'lucide-react';
 import {
-  settingsApi, AISettingsResponse, GeminiKeyInfo, KeyTestResult, RotationLog, PromptTestResult
+  settingsApi, AISettingsResponse, GeminiKeyInfo, KeyTestResult, RotationLog, PromptTestResult, googleAuthApi, GoogleAuthSettings
 } from '../services/settingsApi';
 
 export const SettingsPage = () => {
@@ -20,11 +20,49 @@ export const SettingsPage = () => {
     staleTime: 5 * 60 * 1000
   });
 
-  const [activeTab, setActiveTab] = useState<'ai' | 'sla' | 'security' | 'notifications' | 'logs'>('ai');
+  const urlTab = new URLSearchParams(window.location.search).get('tab');
+  const [activeTab, setActiveTab] = useState<'ai' | 'sla' | 'security' | 'notifications' | 'logs' | 'google'>((urlTab === 'google') ? 'google' : 'ai');
   const [keyPoolTab, setKeyPoolTab] = useState<'google' | 'groq' | 'cohere'>('google');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+  // Google OAuth Settings State
+  const [googleSettings, setGoogleSettings] = useState<GoogleAuthSettings>({
+    enabled: false,
+    client_id: '',
+    client_secret: '',
+    redirect_uri: window.location.origin + '/login'
+  });
+  const [showGoogleSecret, setShowGoogleSecret] = useState(false);
+  const [copiedRedirect, setCopiedRedirect] = useState(false);
+
+  const fetchGoogleSettings = async () => {
+    try {
+      const data = await googleAuthApi.getSettings();
+      setGoogleSettings({
+        enabled: data.enabled || false,
+        client_id: data.client_id || '',
+        client_secret: data.client_secret || '',
+        redirect_uri: data.redirect_uri || (window.location.origin + '/login')
+      });
+    } catch (e) {
+      console.error('Failed to load Google settings', e);
+    }
+  };
+
+  const handleSaveGoogleSettings = async () => {
+    try {
+      setSaving(true);
+      await googleAuthApi.updateSettings(googleSettings);
+      setSaveNotice('Đã lưu cấu hình Google OAuth thành công!');
+      setTimeout(() => setSaveNotice(null), 3000);
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Lưu cấu hình thất bại');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (currentUser?.role_name === 'REQUESTER') {
     return <Navigate to="/tickets" replace />;
@@ -150,7 +188,15 @@ export const SettingsPage = () => {
 
   useEffect(() => {
     fetchSettings();
+    fetchGoogleSettings();
   }, []);
+
+  useEffect(() => {
+    const tabParam = new URLSearchParams(window.location.search).get('tab');
+    if (tabParam === 'google') {
+      setActiveTab('google');
+    }
+  }, [window.location.search]);
 
   useEffect(() => {
     if (activeTab === 'logs') {
@@ -513,6 +559,18 @@ export const SettingsPage = () => {
           >
             <History className="w-3.5 h-3.5" />
             <span>Nhật ký luân chuyển</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('google')}
+            className={`pb-3 transition-colors cursor-pointer flex items-center gap-1.5 border-b-2 -mb-px whitespace-nowrap ${
+              activeTab === 'google'
+                ? 'border-indigo-600 text-indigo-600 font-bold'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Cấu hình Google</span>
           </button>
         </div>
 
@@ -1292,7 +1350,157 @@ export const SettingsPage = () => {
           </div>
         )}
 
-        {/* TAB 5: ROTATION LOGS */}
+        {/* TAB 6: GOOGLE OAUTH CONFIGURATION */}
+        {activeTab === 'google' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="text-sm font-bold text-slate-900">Cấu hình Đăng nhập Google (Google OAuth 2.0)</h3>
+                    {googleSettings.enabled ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 className="w-3 h-3" /> Đang hoạt động
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                        Đang tắt
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Cho phép người dùng và khách hàng đăng nhập nhanh bằng nút 'Đăng nhập với Google' trên trang login.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSaveGoogleSettings}
+                  disabled={saving}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {saving ? (
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  <span>Lưu cấu hình Google</span>
+                </button>
+              </div>
+
+              {/* Status Toggle */}
+              <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-800">Kích hoạt tính năng đăng nhập Google</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">Bật tùy chọn này để hiển thị nút Đăng nhập với Google tại màn hình đăng nhập.</p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input 
+                    type="checkbox" 
+                    checked={googleSettings.enabled}
+                    onChange={(e) => setGoogleSettings(prev => ({ ...prev, enabled: e.target.checked }))}
+                    className="sr-only peer" 
+                  />
+                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
+              </div>
+
+              {/* Input Fields */}
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                    <span>Google Client ID</span>
+                    <span className="text-[11px] font-normal text-slate-400">Bắt buộc</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={googleSettings.client_id}
+                    onChange={(e) => setGoogleSettings(prev => ({ ...prev, client_id: e.target.value.trim() }))}
+                    placeholder="Ví dụ: 1234567890-abcdefg123456.apps.googleusercontent.com"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                    <span>Google Client Secret</span>
+                    <span className="text-[11px] font-normal text-slate-400">Tùy chọn (để xác thực bảo mật)</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showGoogleSecret ? 'text' : 'password'}
+                      value={googleSettings.client_secret}
+                      onChange={(e) => setGoogleSettings(prev => ({ ...prev, client_secret: e.target.value.trim() }))}
+                      placeholder="Ví dụ: GOCSPX-xxxxxxxxxxxxxxxxxxxxxxxx"
+                      className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowGoogleSecret(!showGoogleSecret)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      {showGoogleSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                    <span>Authorized Redirect URI (Đường dẫn chuyển hướng được ủy quyền)</span>
+                    <span className="text-[11px] font-semibold text-indigo-600">Cần điền vào Google Cloud Console</span>
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type="text"
+                      value={googleSettings.redirect_uri || (window.location.origin + '/login')}
+                      onChange={(e) => setGoogleSettings(prev => ({ ...prev, redirect_uri: e.target.value.trim() }))}
+                      className="w-full pl-3.5 pr-24 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const uri = googleSettings.redirect_uri || (window.location.origin + '/login');
+                        navigator.clipboard.writeText(uri);
+                        setCopiedRedirect(true);
+                        setTimeout(() => setCopiedRedirect(false), 2000);
+                      }}
+                      className="absolute right-2 px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      {copiedRedirect ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-600" />
+                          <span className="text-emerald-600">Đã chép</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3 text-slate-400" />
+                          <span>Sao chép</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step-by-step Guide */}
+              <div className="p-4 sm:p-5 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-3">
+                <div className="flex items-center gap-2 text-indigo-900 font-bold text-xs">
+                  <ExternalLink className="w-4 h-4 text-indigo-600" />
+                  <span>Hướng dẫn nhanh cách lấy Client ID & Secret từ Google:</span>
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-600 pl-1">
+                  <li>Truy cập <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer" className="text-indigo-600 font-semibold underline hover:text-indigo-800">Google Cloud Console - Credentials</a>.</li>
+                  <li>Nhấn nút <strong>Create Credentials</strong> rồi chọn <strong>OAuth client ID</strong>.</li>
+                  <li>Tại mục Application type chọn: <strong>Web application</strong>.</li>
+                  <li>Trong phần <strong>Authorized redirect URIs</strong>: nhấn <em>Add URI</em> và dán link chuyển hướng phía trên (ví dụ: <code className="text-[11px] bg-white px-1.5 py-0.5 rounded border border-indigo-200 text-indigo-800">{googleSettings.redirect_uri || (window.location.origin + '/login')}</code>).</li>
+                  <li>Nhấn <strong>Create</strong>, sau đó sao chép <strong>Client ID</strong> và <strong>Client Secret</strong> dán vào các ô phía trên và nhấn nút <strong>Lưu cấu hình Google</strong>.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        )}
+
+                {/* TAB 5: ROTATION LOGS */}
         {activeTab === 'logs' && (
           <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs space-y-4 animate-in fade-in duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">

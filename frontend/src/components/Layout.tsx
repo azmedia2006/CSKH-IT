@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
-  LayoutDashboard, Ticket as TicketIcon, Users, Settings, 
+  LayoutDashboard, Ticket as TicketIcon, Users, Settings, Globe, 
   Bell, Search, Menu, LogOut, Plus, AlertCircle, CheckCircle2,
   X, BookOpen, User as UserIcon, ChevronDown, PanelLeftClose, PanelLeftOpen,
   HelpCircle
@@ -98,6 +98,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         { path: '/knowledge', label: 'Kho tri thức', icon: BookOpen },
         { path: '/faq', label: 'Hỏi đáp & FAQ', icon: HelpCircle },
         { path: '/settings', label: 'Cài đặt AI & SLA', icon: Settings },
+        { path: '/settings?tab=google', label: 'Cấu hình Google', icon: Globe },
       ];
 
   const notifications = [
@@ -154,6 +155,12 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
 
   const isNavItemActive = (itemPath: string) => {
     const currentPath = location.pathname;
+    if (itemPath.includes('?')) {
+      return (location.pathname + location.search) === itemPath;
+    }
+    if (itemPath === '/settings') {
+      return currentPath === '/settings' && !location.search.includes('tab=google');
+    }
     if (itemPath === '/dashboard') {
       return currentPath === '/dashboard' || currentPath === '/';
     }

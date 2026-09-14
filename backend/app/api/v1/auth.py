@@ -348,3 +348,160 @@ async def logout(
                 pass
     
     return {"message": "Logged out successfully"}
+
+
+# --- GOOGLE OAUTH ENDPOINTS ---
+import httpx
+import json
+from pathlib import Path
+from typing import Optional
+from pydantic import BaseModel
+from app.models.role import Role
+from app.core.security import get_password_hash
+import secrets
+
+GOOGLE_SETTINGS_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "google_settings.json"
+
+def get_google_auth_config() -> dict:
+    if GOOGLE_SETTINGS_FILE.exists():
+        try:
+            with open(GOOGLE_SETTINGS_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {
+        "enabled": False,
+        "client_id": "",
+        "client_secret": "",
+        "redirect_uri": ""
+    }
+
+class GoogleLoginPayload(BaseModel):
+    credential: Optional[str] = None
+    access_token: Optional[str] = None
+
+@router.get("/google-config")
+async def get_google_public_config():
+    """Lấy cấu hình công khai Google OAuth cho client"""
+    cfg = get_google_auth_config()
+    return {
+        "enabled": bool(cfg.get("enabled", False) and cfg.get("client_id")),
+        "client_id": cfg.get("client_id", ""),
+        "redirect_uri": cfg.get("redirect_uri", "")
+    }
+
+@router.post("/google", response_model=Token)
+async def login_with_google(
+    payload: GoogleLoginPayload,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db)
+):
+    """Xác thực người dùng từ Google Token, tự động tạo tài khoản nếu chưa tồn tại"""
+    cfg = get_google_auth_config()
+    if not cfg.get("enabled"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Đăng nhập Google hiện chưa được kích hoạt bởi Quản trị viên."
+        )
+
+    email = None
+    full_name = None
+
+    if payload.credential:
+        # Verify Google ID Token via Google's tokeninfo API
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": payload.credential}
+            )
+            if resp.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Xác thực Google ID Token không thành công."
+                )
+            info = resp.json()
+            # Verify aud if client_id is configured
+            if cfg.get("client_id") and info.get("aud") != cfg.get("client_id"):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Google Client ID không khớp với hệ thống."
+                )
+            email = info.get("email")
+            full_name = info.get("name") or email
+
+    elif payload.access_token:
+        # Verify Google Access Token via userinfo endpoint
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(
+                "https://www.googleapis.com/oauth2/v3/userinfo",
+                headers={"Authorization": f"Bearer {payload.access_token}"}
+            )
+            if resp.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Xác thực Google Access Token không thành công."
+                )
+            info = resp.json()
+            email = info.get("email")
+            full_name = info.get("name") or email
+
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Vui lòng cung cấp Google credential hoặc access_token."
+        )
+
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Không thể lấy địa chỉ email từ tài khoản Google."
+        )
+
+    email_clean = email.strip().lower()
+
+    # Tìm user trong CSDL
+    result = await db.execute(select(User).where(User.email == email_clean))
+    user = result.scalars().first()
+
+    # Nếu chưa có tài khoản, tự động tạo mới với role REQUESTER
+    if not user:
+        role_res = await db.execute(select(Role).where(Role.role_name == "REQUESTER"))
+        role = role_res.scalars().first()
+        if not role:
+            role = Role(role_name="REQUESTER", description="Default End User")
+            db.add(role)
+            await db.commit()
+            await db.refresh(role)
+
+        random_pw = secrets.token_urlsafe(16)
+        user = User(
+            email=email_clean,
+            hashed_password=get_password_hash(random_pw),
+            full_name=full_name or "Người dùng Google",
+            role_id=role.id,
+            is_active=True
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+
+    if not user.is_active:
+        raise HTTPException(status_code=400, detail="Tài khoản đã bị tạm khóa.")
+
+    access_token = create_access_token(subject=user.id)
+
+    # Gửi email cảnh báo đăng nhập ngầm
+    forwarded_for = request.headers.get("x-forwarded-for")
+    client_ip = forwarded_for.split(",")[0].strip() if forwarded_for else (request.client.host if request.client else "127.0.0.1")
+    user_agent = request.headers.get("user-agent", "Google OAuth Login")
+
+    background_tasks.add_task(
+        send_login_alert_email,
+        to_email=user.email,
+        user_name=user.full_name,
+        ip_address=client_ip,
+        user_agent=f"{user_agent} (Google OAuth)"
+    )
+
+    return {"access_token": access_token, "token_type": "bearer"}
