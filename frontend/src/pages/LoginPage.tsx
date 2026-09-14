@@ -25,6 +25,59 @@ export const LoginPage = () => {
       .catch((e) => console.warn('Could not load Google auth config', e));
   }, []);
 
+  // Initialize Google Identity Services (GSI)
+  React.useEffect(() => {
+    if (!googleConfig.enabled || !googleConfig.client_id) return;
+
+    const processGoogleToken = (tokenData: { credential?: string; access_token?: string }) => {
+      setIsGoogleLoggingIn(true);
+      setError('');
+      googleAuthApi.loginWithGoogle(tokenData)
+        .then(async (data) => {
+          localStorage.setItem('token', data.access_token);
+          try {
+            const user = await authApi.getCurrentUser();
+            if (user?.role_name === 'REQUESTER') {
+              navigate('/tickets');
+            } else {
+              navigate('/dashboard');
+            }
+          } catch {
+            navigate('/dashboard');
+          }
+        })
+        .catch((err: any) => {
+          console.error('Google login error:', err);
+          setError(err.response?.data?.detail || 'Đăng nhập Google thất bại. Vui lòng thử lại.');
+        })
+        .finally(() => {
+          setIsGoogleLoggingIn(false);
+        });
+    };
+
+    const initGsi = () => {
+      const google = (window as any).google;
+      if (google?.accounts?.id) {
+        try {
+          google.accounts.id.initialize({
+            client_id: googleConfig.client_id,
+            callback: (response: any) => {
+              if (response?.credential) {
+                processGoogleToken({ credential: response.credential });
+              }
+            }
+          });
+        } catch (e) {
+          console.warn('GSI init warning:', e);
+        }
+      }
+    };
+
+    initGsi();
+    const timer = setTimeout(initGsi, 1000);
+    return () => clearTimeout(timer);
+  }, [googleConfig, navigate]);
+
   // Handle Google OAuth Redirect Token from hash (#id_token=... or #access_token=...)
   React.useEffect(() => {
     const hash = window.location.hash.substring(1);
@@ -68,10 +121,25 @@ export const LoginPage = () => {
       alert('Chức năng đăng nhập Google chưa được kích hoạt hoặc chưa điền Client ID.\n\nQuản trị viên vui lòng đăng nhập tài khoản Admin và vào menu "Cấu hình Google" để thiết lập.');
       return;
     }
-    const redirectUri = googleConfig.redirect_uri || (window.location.origin + '/login');
-    const nonce = Math.random().toString(36).substring(2);
-    const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(googleConfig.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token%20id_token&scope=openid%20email%20profile&nonce=${nonce}`;
-    window.location.href = url;
+
+    const google = (window as any).google;
+    if (google?.accounts?.id) {
+      // Trigger Google One-Tap / Account Chooser
+      google.accounts.id.prompt((notification: any) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+          // If popup is blocked or skipped, fallback to redirect
+          const redirectUri = googleConfig.redirect_uri || (window.location.origin + '/login');
+          const nonce = Math.random().toString(36).substring(2);
+          const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(googleConfig.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token%20id_token&scope=openid%20email%20profile&nonce=${nonce}`;
+          window.location.href = url;
+        }
+      });
+    } else {
+      const redirectUri = googleConfig.redirect_uri || (window.location.origin + '/login');
+      const nonce = Math.random().toString(36).substring(2);
+      const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(googleConfig.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token%20id_token&scope=openid%20email%20profile&nonce=${nonce}`;
+      window.location.href = url;
+    }
   };
 
   const loginMutation = useMutation({
