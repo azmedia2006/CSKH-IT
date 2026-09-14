@@ -256,7 +256,7 @@ export const LoginPage = () => {
                 {error.includes('Đăng ký') && (
                   <div className="mt-1.5">
                     <Link to="/register" className="font-bold underline text-indigo-700 hover:text-indigo-800">
-                      👉 Bấm vào đây để sang trang Đăng ký ngay
+                      Bấm vào đây để sang trang Đăng ký ngay
                     </Link>
                   </div>
                 )}
