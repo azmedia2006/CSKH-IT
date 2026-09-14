@@ -138,12 +138,9 @@ Nhiệm vụ của bạn là:
 
   return (
     <>
-      {/* Floating Chat Widget - Positioned at Bottom Right */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end select-none max-w-[calc(100vw-2rem)]">
-        
-        {/* Floating Chat Modal Popup */}
-        {isOpen && (
-          <div className="mb-3 w-[calc(100vw-2rem)] sm:w-[380px] md:w-[400px] max-w-[400px] h-[520px] max-h-[75vh] sm:max-h-[82vh] bg-white rounded-2xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
+      {/* Floating Chat Modal Popup - Cố định lề trái phải trên mobile không bao giờ bị tràn màn hình */}
+      {isOpen && (
+        <div className="fixed left-3 right-3 sm:left-auto sm:right-6 bottom-20 sm:bottom-24 z-50 sm:w-[390px] h-[520px] max-h-[76vh] sm:max-h-[82vh] bg-white rounded-2xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
             
             {/* 1. TOP HEADER */}
             <div className="px-4 py-3 bg-gradient-to-r from-indigo-600 via-indigo-600 to-purple-600 text-white flex items-center justify-between shadow-xs shrink-0">
@@ -416,12 +413,13 @@ Nhiệm vụ của bạn là:
             )}
 
           </div>
-        )}
+      )}
 
-        {/* Floating Bubble Button */}
+      {/* Floating Bubble Button - Kích thước chuẩn 56px tròn không bị co giãn */}
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex items-center justify-center select-none">
         <button
           onClick={() => setIsOpen(prev => !prev)}
-          className={`w-13 h-13 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white shadow-xl transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
+          className={`w-14 h-14 rounded-full flex items-center justify-center text-white shadow-xl transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 shrink-0 ${
             isOpen 
               ? 'bg-slate-900 hover:bg-slate-800' 
               : 'bg-gradient-to-tr from-indigo-600 via-indigo-600 to-purple-600 hover:shadow-indigo-500/30 ring-4 ring-white'
