@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional
 
@@ -333,4 +333,33 @@ async def summarize_history_api(
         "progress": result.progress,
         "next_actions": result.next_actions,
         "summary": summary_formatted
+    }
+
+@router.delete("/{ticket_id}")
+async def delete_ticket(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Chỉ Quản trị viên (ADMIN) mới có quyền xóa ticket"""
+    from sqlalchemy.future import select
+    if not current_user.role or current_user.role.role_name != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bạn không có quyền thực hiện thao tác này. Chỉ Quản trị viên (ADMIN) mới có quyền xóa ticket."
+        )
+
+    result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
+    ticket = result.scalars().first()
+    if not ticket:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy ticket để xóa.")
+
+    ticket_code = ticket.ticket_code
+    await db.delete(ticket)
+    await db.commit()
+
+    return {
+        "success": True,
+        "message": f"Đã xóa thành công ticket {ticket_code}",
+        "ticket_id": ticket_id
     }

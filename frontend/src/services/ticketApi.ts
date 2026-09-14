@@ -63,5 +63,10 @@ export const ticketApi = {
       is_internal
     });
     return response.data;
+  },
+
+  deleteTicket: async (id: string) => {
+    const response = await api.delete(`/tickets/${id}`);
+    return response.data;
   }
 };

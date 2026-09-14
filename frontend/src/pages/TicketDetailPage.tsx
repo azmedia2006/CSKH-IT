@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import { ticketApi } from '../services/ticketApi';
@@ -9,7 +9,7 @@ import {
   Check, Info, Tag, CheckCircle2, X, SlidersHorizontal, Layers,
   AlertCircle, RotateCcw, Star, Quote, Lock, Globe, User as UserIcon,
   ShieldCheck, Calendar, ChevronRight, HelpCircle, Copy, AlertTriangle,
-  FileText, CheckCircle, Zap, ChevronDown, ChevronUp, Maximize2, Minimize2
+  FileText, CheckCircle, Zap, ChevronDown, ChevronUp, Maximize2, Minimize2, Trash2
 } from 'lucide-react';
 import { MarkdownView } from '../components/MarkdownView';
 
@@ -47,6 +47,7 @@ const QUICK_TEMPLATES = [
 
 export const TicketDetailPage = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [replyText, setReplyText] = useState('');
   const [isInternalNote, setIsInternalNote] = useState(false);
@@ -355,6 +356,25 @@ export const TicketDetailPage = () => {
   }
 
   const isRequester = currentUser?.role_name === 'REQUESTER';
+  const isAdmin = currentUser?.role_name === 'ADMIN';
+
+  const deleteTicketMutation = useMutation({
+    mutationFn: () => ticketApi.deleteTicket(id!),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      alert(data?.message || 'Đã xóa ticket thành công!');
+      navigate('/tickets');
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.detail || 'Xóa ticket thất bại.');
+    }
+  });
+
+  const handleDeleteTicket = () => {
+    if (window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn ticket [${ticket?.ticket_code}] không?\nToàn bộ bình luận và lịch sử trao đổi của ticket này sẽ bị xóa và không thể khôi phục!`)) {
+      deleteTicketMutation.mutate();
+    }
+  };
   const isTicketClosed = ticket.status === 'RESOLVED' || ticket.status === 'CLOSED';
 
   const getUserAvatar = (name?: string, userId?: string) => {
@@ -440,6 +460,23 @@ export const TicketDetailPage = () => {
 
           {/* Right: Inline Quick Controls (Trạng thái, Độ ưu tiên, Danh mục, SLA, Nút Đóng) */}
           <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={handleDeleteTicket}
+                disabled={deleteTicketMutation.isPending}
+                title="Xóa vĩnh viễn ticket (Chỉ Quản trị viên)"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-semibold border border-rose-200 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {deleteTicketMutation.isPending ? (
+                  <div className="w-3.5 h-3.5 border-2 border-rose-600 border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                )}
+                <span>Xóa ticket</span>
+              </button>
+            )}
+
             {!isRequester && (
               <>
                 {/* Status Dropdown */}

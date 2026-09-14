@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
 import { ticketApi } from '../services/ticketApi';
 import { authApi } from '../services/authApi';
 import { 
   AlertCircle, Clock, Plus, RefreshCw, LayoutGrid, ListFilter,
   User, Tag, CheckCircle2, Sparkles, Search, ArrowRight,
-  Inbox, AlertTriangle, ShieldCheck, CheckSquare, Layers, Copy, Check
+  Inbox, AlertTriangle, ShieldCheck, CheckSquare, Layers, Copy, Check, Trash2
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -96,6 +96,30 @@ export const TicketsPage = () => {
   });
 
   const isRequester = currentUser?.role_name === 'REQUESTER';
+  const isAdmin = currentUser?.role_name === 'ADMIN';
+  const queryClient = useQueryClient();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: (ticketId: string) => ticketApi.deleteTicket(ticketId),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      alert(data?.message || 'Đã xóa ticket thành công!');
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.detail || 'Xóa ticket thất bại.');
+    },
+    onSettled: () => {
+      setDeletingId(null);
+    }
+  });
+
+  const handleDeleteTicket = (ticketId: string, ticketCode: string) => {
+    if (window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn ticket [${ticketCode}] không?\nThao tác này không thể hoàn tác!`)) {
+      setDeletingId(ticketId);
+      deleteMutation.mutate(ticketId);
+    }
+  };
 
   const { data: tickets = [], refetch, isFetching } = useQuery({
     queryKey: ['tickets'],
@@ -552,13 +576,34 @@ export const TicketsPage = () => {
 
                         {/* Detail Action */}
                         <td className="px-4 py-3 align-middle text-right">
-                          <Link
-                            to={`/tickets/${t.id}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border border-transparent hover:border-indigo-200 transition-colors"
-                          >
-                            <span>Xử lý</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Link>
+                          <div className="inline-flex items-center gap-1.5 justify-end">
+                            <Link
+                              to={`/tickets/${t.id}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border border-transparent hover:border-indigo-200 transition-colors"
+                            >
+                              <span>Xử lý</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </Link>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  handleDeleteTicket(t.id, t.ticket_code);
+                                }}
+                                disabled={deletingId === t.id}
+                                title="Xóa ticket (Chỉ Quản trị viên)"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                {deletingId === t.id ? (
+                                  <div className="w-3 h-3 border-2 border-rose-600 border-t-transparent rounded-full animate-spin"></div>
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -599,7 +644,24 @@ export const TicketsPage = () => {
                   <div className="flex items-center gap-1.5">
                     {getPriorityBadge(t.priority)}
                   </div>
-                  <SLACountdown dueDate={t.resolution_due_at} status={t.status} />
+                  <div className="flex items-center gap-2">
+                    <SLACountdown dueDate={t.resolution_due_at} status={t.status} />
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleDeleteTicket(t.id, t.ticket_code);
+                        }}
+                        disabled={deletingId === t.id}
+                        title="Xóa ticket (Chỉ Quản trị viên)"
+                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
