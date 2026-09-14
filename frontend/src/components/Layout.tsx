@@ -98,7 +98,6 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         { path: '/knowledge', label: 'Kho tri thức', icon: BookOpen },
         { path: '/faq', label: 'Hỏi đáp & FAQ', icon: HelpCircle },
         { path: '/settings', label: 'Cài đặt AI & SLA', icon: Settings },
-        { path: '/settings?tab=google', label: 'Cấu hình Google', icon: Globe },
       ];
 
   const notifications = [
