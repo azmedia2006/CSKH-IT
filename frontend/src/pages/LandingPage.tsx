@@ -209,23 +209,26 @@ export const LandingPage: React.FC = () => {
               <div className="rounded-xl bg-white border border-slate-200 overflow-hidden text-left">
                 
                 {/* Header bar mockup */}
-                <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                <div className="px-3 py-2.5 sm:px-4 sm:py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-rose-400 inline-block"></span>
                       <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-amber-400 inline-block"></span>
                       <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-400 inline-block"></span>
                     </div>
-                    <span className="text-xs sm:text-sm font-semibold text-slate-800 ml-1 truncate whitespace-nowrap">Bảng điều khiển Service Desk</span>
+                    <span className="text-xs sm:text-sm font-semibold text-slate-800 ml-1 whitespace-nowrap inline-block">
+                      <span className="hidden sm:inline">Bảng điều khiển Service Desk</span>
+                      <span className="inline sm:hidden">Bảng điều khiển CSKH</span>
+                    </span>
                   </div>
-                  <div className="hidden sm:flex items-center shrink-0">
-                    <span className="text-xs font-medium text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">Mẫu trực quan</span>
+                  <div className="shrink-0">
+                    <span className="text-[11px] sm:text-xs font-medium text-slate-500 bg-white border border-slate-200 px-2 sm:px-2.5 py-0.5 rounded-full whitespace-nowrap">Demo SLA</span>
                   </div>
                 </div>
 
                 {/* Mockup Table */}
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs sm:text-sm text-left" aria-label="Bảng mô phỏng danh sách ticket">
+                  <table className="w-full min-w-[620px] text-xs sm:text-sm text-left" aria-label="Bảng mô phỏng danh sách ticket">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
                       <tr>
                         <th scope="col" className="px-3.5 py-2.5">Mã Ticket</th>
