@@ -122,30 +122,15 @@ export const LoginPage = () => {
       return;
     }
 
-    // If accessing via IP, redirect to official domain for Google OAuth compatibility
-    if (window.location.hostname !== 'www.azmedia247.com' && window.location.hostname !== 'azmedia247.com' && window.location.hostname !== 'localhost') {
-      window.location.href = 'https://azmedia247.com/login';
-      return;
-    }
+    // Luôn ưu tiên dùng redirect_uri đã đăng ký trên Google Cloud Console (https://azmedia247.com/login)
+    // Giúp hoạt động mượt mà kể cả khi người dùng truy cập từ địa chỉ IP VPS hay domain
+    const redirectUri = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? (window.location.origin + '/login')
+      : (googleConfig.redirect_uri || 'https://azmedia247.com/login');
 
-    const google = (window as any).google;
-    if (google?.accounts?.id) {
-      // Trigger Google One-Tap / Account Chooser
-      google.accounts.id.prompt((notification: any) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          // If popup is blocked or skipped, fallback to redirect
-          const redirectUri = googleConfig.redirect_uri || (window.location.origin + '/login');
-          const nonce = Math.random().toString(36).substring(2);
-          const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(googleConfig.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token%20id_token&scope=openid%20email%20profile&nonce=${nonce}`;
-          window.location.href = url;
-        }
-      });
-    } else {
-      const redirectUri = googleConfig.redirect_uri || (window.location.origin + '/login');
-      const nonce = Math.random().toString(36).substring(2);
-      const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(googleConfig.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token%20id_token&scope=openid%20email%20profile&nonce=${nonce}`;
-      window.location.href = url;
-    }
+    const nonce = Math.random().toString(36).substring(2);
+    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(googleConfig.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token%20id_token&scope=openid%20email%20profile&nonce=${nonce}`;
+    window.location.href = googleAuthUrl;
   };
 
   const loginMutation = useMutation({
