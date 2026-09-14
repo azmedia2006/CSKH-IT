@@ -37,14 +37,24 @@ async def redoc_html():
     )
 
 # Set up CORS
-if settings.CORS_ORIGINS:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.CORS_ORIGINS,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+cors_origins = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://160.22.106.224",
+    "https://160.22.106.224",
+    "http://azmedia247.com",
+    "https://azmedia247.com",
+    "http://www.azmedia247.com",
+    "https://www.azmedia247.com"
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_origin_regex=r"https?://.*",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/health")
 async def health_check():
