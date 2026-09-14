@@ -139,11 +139,11 @@ Nhiệm vụ của bạn là:
   return (
     <>
       {/* Floating Chat Widget - Positioned at Bottom Right */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end select-none">
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end select-none max-w-[calc(100vw-2rem)]">
         
         {/* Floating Chat Modal Popup */}
         {isOpen && (
-          <div className="mb-3 w-[370px] sm:w-[410px] h-[540px] max-h-[82vh] bg-white rounded-2xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
+          <div className="mb-3 w-[calc(100vw-2rem)] sm:w-[380px] md:w-[400px] max-w-[400px] h-[520px] max-h-[75vh] sm:max-h-[82vh] bg-white rounded-2xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
             
             {/* 1. TOP HEADER */}
             <div className="px-4 py-3 bg-gradient-to-r from-indigo-600 via-indigo-600 to-purple-600 text-white flex items-center justify-between shadow-xs shrink-0">
