@@ -2,5 +2,5 @@
   "enabled": true,
   "client_id": "947371405945-smpmqpdpsf2vhp30iuls3tlthegmtn3m.apps.googleusercontent.com",
   "client_secret": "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",
-  "redirect_uri": "https://www.azmedia247.com/login"
+  "redirect_uri": "https://azmedia247.com/login"
 }

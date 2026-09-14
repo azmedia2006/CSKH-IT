@@ -124,7 +124,7 @@ export const LoginPage = () => {
 
     // If accessing via IP, redirect to official domain for Google OAuth compatibility
     if (window.location.hostname !== 'www.azmedia247.com' && window.location.hostname !== 'azmedia247.com' && window.location.hostname !== 'localhost') {
-      window.location.href = 'https://www.azmedia247.com/login';
+      window.location.href = 'https://azmedia247.com/login';
       return;
     }
 
