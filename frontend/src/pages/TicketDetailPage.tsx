@@ -29,19 +29,19 @@ interface CommentItem {
 
 const QUICK_TEMPLATES = [
   {
-    title: '📋 Xin ảnh/log lỗi',
+    title: 'Xin ảnh/log lỗi',
     text: 'Kính gửi Quý khách,\n\nĐể đội ngũ kỹ thuật có thể kiểm tra và xử lý nhanh nhất, xin Quý khách vui lòng cung cấp thêm:\n1. Ảnh chụp màn hình thông báo lỗi chi tiết.\n2. Thiết bị/trình duyệt đang sử dụng và các bước thao tác dẫn đến lỗi.\n\nTrân trọng cảm ơn Quý khách!'
   },
   {
-    title: '⚙️ Đang xử lý',
+    title: 'Đang xử lý',
     text: 'Chào Quý khách,\n\nBộ phận kỹ thuật đã tiếp nhận yêu cầu và đang tiến hành kiểm tra trên hệ thống. Chúng tôi sẽ cập nhật kết quả xử lý sớm nhất có thể.\n\nTrân trọng!'
   },
   {
-    title: '✅ Đã khắc phục',
+    title: 'Đã khắc phục',
     text: 'Kính gửi Quý khách,\n\nSự cố trên đã được đội ngũ kỹ thuật kiểm tra và khắc phục hoàn tất. Quý khách vui lòng kiểm tra lại tính năng. Nếu vẫn cần hỗ trợ thêm, Quý khách hãy phản hồi ngay tại ticket này nhé.\n\nChúc Quý khách một ngày làm việc hiệu quả!'
   },
   {
-    title: '🔒 Ghi chú xác minh',
+    title: 'Ghi chú xác minh',
     text: 'Đã kiểm tra log hệ thống: phát hiện timeout tại dịch vụ xác thực. Đang phối hợp cùng đội hạ tầng để khắc phục.'
   }
 ];
