@@ -19,7 +19,13 @@ class GeminiClient:
 
     async def test_key(self, api_key: str, model_name: str = "gemini-flash-latest") -> Dict[str, Any]:
         """Tests a single Gemini API key with a ping request and returns latency & status"""
-        url = f"{GEMINI_API_BASE}/{model_name}:generateContent?key={api_key}"
+        # Auto-detect suitable model (gemini-3.6-flash, gemini-2.5-flash, or model_name)
+        candidate_models = [model_name]
+        for m in ["gemini-3.6-flash", "gemini-2.5-flash", "gemini-flash-latest"]:
+            if m not in candidate_models:
+                candidate_models.append(m)
+
+        start_time = time.time()
         payload = {
             "contents": [
                 {
@@ -32,10 +38,17 @@ class GeminiClient:
             }
         }
 
-        start_time = time.time()
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.post(url, json=payload)
+                response = None
+                for cur_m in candidate_models:
+                    cur_url = f"{GEMINI_API_BASE}/{cur_m}:generateContent?key={api_key}"
+                    response = await client.post(cur_url, json=payload)
+                    if response.status_code == 200:
+                        model_name = cur_m
+                        break
+                    elif response.status_code == 429 or response.status_code in [400, 403]:
+                        break # Key has rate limit or auth issue, no need to cycle models
                 latency_ms = round((time.time() - start_time) * 1000, 1)
 
                 if response.status_code == 200:

@@ -120,6 +120,7 @@ export const SettingsPage = () => {
 
   // Per-key testing state
   const [testingKeyId, setTestingKeyId] = useState<string | null>(null);
+  const [isTestingAllKeys, setIsTestingAllKeys] = useState(false);
   const [keyTestFeedback, setKeyTestFeedback] = useState<{ [id: string]: KeyTestResult }>({});
   
   // Per-key rename state
@@ -264,6 +265,59 @@ export const SettingsPage = () => {
       }, 5000);
     } finally {
       setTestingKeyId(null);
+    }
+  };
+
+  // Test all keys in current active pool tab
+  const handleTestAllKeys = async () => {
+    if (currentKeys.length === 0 || isTestingAllKeys) return;
+    setIsTestingAllKeys(true);
+    showNotice(`Đang kiểm tra toàn bộ ${currentKeys.length} Key trong Pool...`);
+    try {
+      let passCount = 0;
+      let failCount = 0;
+      const targetTab = keyPoolTab;
+
+      for (const k of currentKeys) {
+        setTestingKeyId(k.id);
+        try {
+          let res;
+          if (targetTab === "cohere") {
+            res = await settingsApi.testCohereKey(k.id);
+          } else if (targetTab === "groq") {
+            res = await settingsApi.testGroqKey(k.id);
+          } else {
+            res = await settingsApi.testKey(k.id);
+          }
+          setKeyTestFeedback(prev => ({ ...prev, [k.id]: res }));
+          if (res.success) passCount++;
+          else failCount++;
+        } catch (err: any) {
+          failCount++;
+          setKeyTestFeedback(prev => ({
+            ...prev,
+            [k.id]: {
+              success: false,
+              status_code: 500,
+              latency_ms: 0,
+              message: err.response?.data?.detail || "Lỗi kiểm tra key"
+            }
+          }));
+        }
+      }
+
+      const updated = await settingsApi.getAISettings();
+      setSettings(updated);
+      showNotice(`Hoàn tất kiểm tra! ${passCount} Key hoạt động, ${failCount} Key lỗi/chờ.`);
+
+      setTimeout(() => {
+        setKeyTestFeedback({});
+      }, 8000);
+    } catch (err: any) {
+      showNotice("Lỗi: " + (err.response?.data?.detail || err.message), true);
+    } finally {
+      setTestingKeyId(null);
+      setIsTestingAllKeys(false);
     }
   };
 
@@ -1020,6 +1074,16 @@ export const SettingsPage = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
                   >
                     <span>Dán hàng loạt</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleTestAllKeys}
+                    disabled={isTestingAllKeys || currentKeys.length === 0}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+                    title={`Kiểm tra độ phản hồi của toàn bộ ${currentKeys.length} Key trong tab hiện tại`}
+                  >
+                    <Play className={`w-3.5 h-3.5 text-emerald-600 ${isTestingAllKeys ? "animate-spin" : ""}`} />
+                    <span>{isTestingAllKeys ? "Đang test..." : "Test toàn bộ Key"}</span>
                   </button>
                 </div>
               </div>
