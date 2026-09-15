@@ -59,9 +59,40 @@ async def create_ticket(db: AsyncSession, ticket_data: dict, requester_id: str) 
         
     ticket_code = await generate_ticket_code(db)
     
+    # Auto-assign agent based on least-workload load balancing
+    from app.models.user import User
+    from app.models.role import Role
+    from sqlalchemy.orm import selectinload
+    
+    auto_assigned_agent_id = None
+    try:
+        staff_query = await db.execute(
+            select(User)
+            .join(Role, User.role_id == Role.id)
+            .options(selectinload(User.role))
+            .where(Role.role_name.in_(["SUPPORT_AGENT", "TEAM_LEAD", "ADMIN"]), User.is_active == True)
+        )
+        staff_members = staff_query.scalars().all()
+        if staff_members:
+            staff_workload = []
+            for s in staff_members:
+                cnt_q = await db.execute(
+                    select(func.count(Ticket.id))
+                    .where(Ticket.assigned_agent_id == s.id, Ticket.status.in_(["NEW", "PROCESSING", "WAITING_CUSTOMER"]))
+                )
+                active_count = cnt_q.scalar() or 0
+                priority_rank = 1 if s.role.role_name == "SUPPORT_AGENT" else (2 if s.role.role_name == "TEAM_LEAD" else 3)
+                staff_workload.append((priority_rank, active_count, s.id))
+            
+            staff_workload.sort(key=lambda x: (x[0], x[1]))
+            auto_assigned_agent_id = staff_workload[0][2]
+    except Exception as e:
+        logger_err = None # fallback to unassigned if error occurs
+
     new_ticket = Ticket(
         ticket_code=ticket_code,
         requester_id=requester_id,
+        assigned_agent_id=auto_assigned_agent_id,
         first_response_due_at=first_response_due,
         resolution_due_at=resolution_due,
         ai_suggested_priority=suggested_priority,

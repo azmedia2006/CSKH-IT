@@ -188,9 +188,7 @@ export const TicketDetailPage = () => {
     enabled: true
   });
 
-  const availableAgents = (usersList || []).filter((u: any) => 
-    u.role_name === 'SUPPORT_AGENT' || u.role_name === 'TEAM_LEAD' || u.role_name === 'ADMIN'
-  );
+  const availableAgents: any[] = Array.isArray(usersList) ? usersList.filter((u: any) => Boolean(u && (u.role_name === "SUPPORT_AGENT" || u.role_name === "TEAM_LEAD" || u.role_name === "ADMIN"))) : [];
 
   const { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
@@ -274,6 +272,18 @@ export const TicketDetailPage = () => {
   // 4. AI Triage / Classify Mutation
   const classifyMutation = useMutation({
     mutationFn: () => ticketApi.classifyTicket(id!, ticket?.description || ''),
+  });
+
+  const deleteTicketMutation = useMutation({
+    mutationFn: () => ticketApi.deleteTicket(id!),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      alert(data?.message || 'Đã xóa ticket thành công!');
+      navigate('/tickets');
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.detail || 'Xóa ticket thất bại.');
+    }
   });
 
   // 5. Update Ticket Status / Priority / Category Mutation
@@ -370,18 +380,6 @@ export const TicketDetailPage = () => {
   const isRequester = currentUser?.role_name === 'REQUESTER';
   const isAdmin = currentUser?.role_name === 'ADMIN';
 
-  const deleteTicketMutation = useMutation({
-    mutationFn: () => ticketApi.deleteTicket(id!),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['tickets'] });
-      alert(data?.message || 'Đã xóa ticket thành công!');
-      navigate('/tickets');
-    },
-    onError: (err: any) => {
-      alert(err.response?.data?.detail || 'Xóa ticket thất bại.');
-    }
-  });
-
   const handleDeleteTicket = () => {
     if (window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn ticket [${ticket?.ticket_code}] không?\nToàn bộ bình luận và lịch sử trao đổi của ticket này sẽ bị xóa và không thể khôi phục!`)) {
       deleteTicketMutation.mutate();
@@ -399,7 +397,7 @@ export const TicketDetailPage = () => {
       const userCustom = localStorage.getItem(`user_avatar_${userId}`);
       if (userCustom) return userCustom;
     }
-    const sum = (name || userId || 'U').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+    const sum = String(name || userId || 'U').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
     const avatarIndex = (sum % 39) + 1;
     return `/avatar/${String(avatarIndex).padStart(2, '0')}.jpg`;
   };
@@ -501,9 +499,9 @@ export const TicketDetailPage = () => {
                     title="Phân công nhân viên xử lý"
                   >
                     <option value="">👤 Chưa phân công</option>
-                    {availableAgents.map((agent: any) => (
+                    {(availableAgents || []).map((agent: any) => (
                       <option key={agent.id} value={agent.id}>
-                        👤 {agent.full_name} ({agent.role_name === 'TEAM_LEAD' ? 'Lead' : (agent.role_name === 'ADMIN' ? 'Admin' : 'Agent')})
+                        👤 {agent?.full_name || 'Nhân viên'} ({agent?.role_name === 'TEAM_LEAD' ? 'Lead' : (agent?.role_name === 'ADMIN' ? 'Admin' : 'Agent')})
                       </option>
                     ))}
                   </select>

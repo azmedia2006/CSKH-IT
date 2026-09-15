@@ -6,22 +6,117 @@ interface MarkdownViewProps {
 }
 
 // Inline formatting: Bold, Italic, Code, Links, Strikethrough
+// Tokenize inline markdown safely without regex lookbehinds (ensures 100% compatibility with Safari/iOS WebKit)
+export const tokenizeInline = (text: string): string[] => {
+  const parts: string[] = [];
+  let i = 0;
+  let buffer = "";
+
+  while (i < text.length) {
+    // 1. Inline code: \`...\`
+    if (text[i] === "`") {
+      const end = text.indexOf("`", i + 1);
+      if (end !== -1) {
+        if (buffer) { parts.push(buffer); buffer = ""; }
+        parts.push(text.slice(i, end + 1));
+        i = end + 1;
+        continue;
+      }
+    }
+
+    // 2. Bold: **...**
+    if (text.startsWith("**", i)) {
+      const end = text.indexOf("**", i + 2);
+      if (end !== -1 && end > i + 2) {
+        if (buffer) { parts.push(buffer); buffer = ""; }
+        parts.push(text.slice(i, end + 2));
+        i = end + 2;
+        continue;
+      }
+    }
+
+    // 3. Bold: __...__
+    if (text.startsWith("__", i)) {
+      const end = text.indexOf("__", i + 2);
+      if (end !== -1 && end > i + 2) {
+        if (buffer) { parts.push(buffer); buffer = ""; }
+        parts.push(text.slice(i, end + 2));
+        i = end + 2;
+        continue;
+      }
+    }
+
+    // 4. Strikethrough: ~~...~~
+    if (text.startsWith("~~", i)) {
+      const end = text.indexOf("~~", i + 2);
+      if (end !== -1 && end > i + 2) {
+        if (buffer) { parts.push(buffer); buffer = ""; }
+        parts.push(text.slice(i, end + 2));
+        i = end + 2;
+        continue;
+      }
+    }
+
+    // 5. Link: [title](url)
+    if (text[i] === "[") {
+      const closeBracket = text.indexOf("]", i + 1);
+      if (closeBracket !== -1 && text[closeBracket + 1] === "(") {
+        const closeParen = text.indexOf(")", closeBracket + 2);
+        if (closeParen !== -1) {
+          if (buffer) { parts.push(buffer); buffer = ""; }
+          parts.push(text.slice(i, closeParen + 1));
+          i = closeParen + 1;
+          continue;
+        }
+      }
+    }
+
+    // 6. Italic: *...*
+    if (text[i] === "*" && text[i + 1] !== "*") {
+      const end = text.indexOf("*", i + 1);
+      if (end !== -1 && end > i + 1 && text[end + 1] !== "*") {
+        if (buffer) { parts.push(buffer); buffer = ""; }
+        parts.push(text.slice(i, end + 1));
+        i = end + 1;
+        continue;
+      }
+    }
+
+    // 7. Italic: _..._
+    if (text[i] === "_" && text[i + 1] !== "_") {
+      const prevChar = i > 0 ? text[i - 1] : " ";
+      const isWordChar = /[a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9]/.test(prevChar);
+      if (!isWordChar) {
+        const end = text.indexOf("_", i + 1);
+        if (end !== -1 && end > i + 1 && text[end + 1] !== "_") {
+          const nextChar = end < text.length - 1 ? text[end + 1] : " ";
+          if (!/[a-zA-Z0-9\u00C0-\u024F\u1EA0-\u1EF9]/.test(nextChar)) {
+            if (buffer) { parts.push(buffer); buffer = ""; }
+            parts.push(text.slice(i, end + 1));
+            i = end + 1;
+            continue;
+          }
+        }
+      }
+    }
+
+    buffer += text[i];
+    i++;
+  }
+
+  if (buffer) parts.push(buffer);
+  return parts;
+};
+
+// Inline formatting: Bold, Italic, Code, Links, Strikethrough
 export const renderInlineFormattedText = (text: string): React.ReactNode => {
-  // Tokenize bold, italic, code, links
-  // Pattern matches:
-  // 1. **bold** or __bold__
-  // 2. *italic* or _italic_
-  // 3. `inline code`
-  // 4. [link text](url)
-  // 5. ~~strike~~
-  const regex = /(\*\*.*?\*\*|__.*?__|(?<!\*)\*[^*]+?\*(?!\*)|(?<!_)_[^_]+?_(?!_)|`[^`]+?`|\[.*?\]\(.*?\)|\~\~.*?\~\~)/g;
-  const parts = text.split(regex);
+  const parts = tokenizeInline(text);
 
   return parts.map((part, index) => {
     if (!part) return null;
 
     // Bold: **text** or __text__
-    if ((part.startsWith('**') && part.endsWith('**')) || (part.startsWith('__') && part.endsWith('__'))) {
+    if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
       return (
         <strong key={index} className="font-bold text-slate-900">
           {renderInlineFormattedText(part.slice(2, -2))}
@@ -30,7 +125,7 @@ export const renderInlineFormattedText = (text: string): React.ReactNode => {
     }
 
     // Italic: *text* or _text_
-    if ((part.startsWith('*') && part.endsWith('*')) || (part.startsWith('_') && part.endsWith('_'))) {
+    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
       return (
         <em key={index} className="italic text-slate-800">
           {renderInlineFormattedText(part.slice(1, -1))}
@@ -39,7 +134,7 @@ export const renderInlineFormattedText = (text: string): React.ReactNode => {
     }
 
     // Inline Code: `text`
-    if (part.startsWith('`') && part.endsWith('`')) {
+    if (part.startsWith("`") && part.endsWith("`")) {
       return (
         <code key={index} className="bg-slate-100 text-indigo-600 font-mono text-[11px] px-1.5 py-0.5 rounded border border-slate-200 font-medium mx-0.5">
           {part.slice(1, -1)}
@@ -64,7 +159,7 @@ export const renderInlineFormattedText = (text: string): React.ReactNode => {
     }
 
     // Strikethrough: ~~text~~
-    if (part.startsWith('~~') && part.endsWith('~~')) {
+    if (part.startsWith("~~") && part.endsWith("~~")) {
       return (
         <del key={index} className="line-through text-slate-400">
           {renderInlineFormattedText(part.slice(2, -2))}
