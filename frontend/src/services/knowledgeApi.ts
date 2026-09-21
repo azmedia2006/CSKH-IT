@@ -46,3 +46,36 @@ export const knowledgeApi = {
     return response.data;
   }
 };
+export const faqSyncApi = {
+  getAllFaqs: async (): Promise<{ approved: FAQItem[]; pending: FAQItem[] }> => {
+    const response = await api.get('/knowledge/faqs/all');
+    return response.data;
+  },
+
+  submitQuestion: async (data: { category: string; question: string; details?: string }) => {
+    const response = await api.post('/knowledge/faqs/submit', data);
+    return response.data;
+  },
+
+  approveQuestion: async (faqId: string) => {
+    const response = await api.post('/knowledge/faqs/approve', { faq_id: faqId });
+    return response.data;
+  },
+
+  rejectQuestion: async (faqId: string) => {
+    const response = await api.post('/knowledge/faqs/reject', { faq_id: faqId });
+    return response.data;
+  }
+};
+
+export const faqDeleteApi = {
+  deleteFaq: async (faqId: string) => {
+    const response = await api.delete(`/knowledge/faqs/${faqId}`);
+    return response.data;
+  },
+
+  updateFaq: async (faqId: string, data: { category?: string; question?: string; answer?: string; priorityLevel?: string }) => {
+    const response = await api.put(`/knowledge/faqs/${faqId}`, data);
+    return response.data;
+  }
+};

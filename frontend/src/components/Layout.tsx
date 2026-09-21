@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { authApi } from '../services/authApi';
 import { FloatingChatWidget } from './FloatingChatWidget';
+import { FullScreenLoader } from './FullScreenLoader';
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
@@ -76,13 +77,21 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
     navigate(`/tickets?search=${encodeURIComponent(globalSearch.trim())}`);
   };
 
-  const { data: currentUser } = useQuery({
+  const cachedRole = localStorage.getItem('user_role');
+  const { data: currentUser, isLoading: isUserLoading } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: authApi.getCurrentUser,
+    queryFn: async () => {
+      const u = await authApi.getCurrentUser();
+      if (u?.role_name) {
+        localStorage.setItem('user_role', u.role_name);
+      }
+      return u;
+    },
     staleTime: 5 * 60 * 1000,
   });
 
-  const isRequester = currentUser?.role_name === 'REQUESTER';
+  const userRole = currentUser?.role_name || cachedRole || 'REQUESTER';
+  const isRequester = userRole === 'REQUESTER';
 
   const navItems = isRequester
     ? [
@@ -185,7 +194,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <img src="/avatar/AI_support.png" alt="ServiceDesk Logo" className="h-7 w-7 object-contain" />
+                  <img src="/avatar/AI_support.svg" alt="ServiceDesk Logo" className="h-7 w-7 object-contain" />
                   <span className="font-bold text-slate-900">ServiceDesk</span>
                 </div>
                 <button
@@ -233,7 +242,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
           <div className={`h-16 flex items-center ${sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-5'} border-b border-slate-100 transition-all`}>
             <Link to={isRequester ? "/tickets" : "/dashboard"} className="flex items-center gap-2.5 group overflow-hidden">
               <img 
-                src="/avatar/AI_support.png" 
+                src="/avatar/AI_support.svg" 
                 alt="AI Support" 
                 className="h-8 w-8 rounded-lg object-contain shrink-0 group-hover:scale-105 transition-transform" 
               />

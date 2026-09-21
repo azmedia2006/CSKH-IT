@@ -35,9 +35,10 @@ export const LoginPage = () => {
         setError('');
         googleAuthApi.loginWithGoogle({ credential: response.credential, is_register: false })
           .then(async (data) => {
-            localStorage.setItem('token', data.access_token);
+            localStorage.setItem('token', data.access_token); if ((data as any).role) localStorage.setItem('user_role', (data as any).role);
             try {
               const user = await authApi.getCurrentUser();
+              if (user?.role_name) localStorage.setItem('user_role', user.role_name);
               if (user?.role_name === 'REQUESTER') {
                 navigate('/tickets');
               } else {
@@ -92,7 +93,7 @@ export const LoginPage = () => {
       setError('');
       googleAuthApi.loginWithGoogle({ ...tokenData, is_register: false })
         .then(async (data) => {
-          localStorage.setItem('token', data.access_token);
+          localStorage.setItem('token', data.access_token); if ((data as any).role) localStorage.setItem('user_role', (data as any).role);
           try {
             const user = await authApi.getCurrentUser();
             if (user?.role_name === 'REQUESTER') {
@@ -152,7 +153,7 @@ export const LoginPage = () => {
         access_token: accessToken || undefined
       })
         .then(async (data) => {
-          localStorage.setItem('token', data.access_token);
+          localStorage.setItem('token', data.access_token); if ((data as any).role) localStorage.setItem('user_role', (data as any).role);
           try {
             const user = await authApi.getCurrentUser();
             if (user?.role_name === 'REQUESTER') {
@@ -194,7 +195,7 @@ export const LoginPage = () => {
   const loginMutation = useMutation({
     mutationFn: authApi.login,
     onSuccess: async (data) => {
-      localStorage.setItem('token', data.access_token);
+      localStorage.setItem('token', data.access_token); if ((data as any).role) localStorage.setItem('user_role', (data as any).role);
       try {
         const user = await authApi.getCurrentUser();
         if (user?.role_name === 'REQUESTER') {
@@ -232,7 +233,7 @@ export const LoginPage = () => {
         <div className="flex flex-col items-center mb-6 text-center">
           <div className="mb-3 group cursor-pointer">
             <img 
-              src="/avatar/AI_support.png" 
+              src="/avatar/AI_support.svg" 
               alt="AI Support Logo" 
               className="w-14 h-14 object-contain drop-shadow-sm group-hover:scale-105 transition-transform" 
             />

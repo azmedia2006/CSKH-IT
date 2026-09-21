@@ -24,7 +24,7 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       // Clear token and redirect to login if unauthorized
-      localStorage.removeItem('token');
+      localStorage.removeItem('token'); localStorage.removeItem('user_role');
       window.dispatchEvent(new Event('auth:unauthorized'));
     }
     return Promise.reject(error);

@@ -7,6 +7,7 @@ from app.ai.key_manager import gemini_key_manager
 from app.ai.gemini_client import gemini_client
 from app.ai.groq_client import groq_client
 from app.ai.cohere_client import cohere_client
+from app.ai.system_persona import BASE_SYSTEM_INSTRUCTION
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
@@ -25,6 +26,11 @@ async def execute_ai_content(
     - 'auto' Hybrid Auto-Failover: Automatically switches between Google Gemini, Groq Cloud,
       and Cohere when all keys of the primary provider are exhausted or rate limited.
     """
+    if not system_instruction:
+        system_instruction = BASE_SYSTEM_INSTRUCTION
+    elif "azmedia247" not in system_instruction.lower():
+        system_instruction = BASE_SYSTEM_INSTRUCTION + "\n\nYêu cầu bổ sung:\n" + system_instruction
+
     config = gemini_key_manager.get_config()
     provider = config.get("provider", "auto")
 

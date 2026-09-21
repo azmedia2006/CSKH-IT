@@ -33,7 +33,7 @@ export const authApi = {
     try {
       await api.post('/auth/logout');
     } finally {
-      localStorage.removeItem('token');
+      localStorage.removeItem('token'); localStorage.removeItem('user_role');
       window.location.href = '/login';
     }
   },

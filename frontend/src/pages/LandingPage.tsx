@@ -19,7 +19,7 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0" aria-label="Trang chủ IT Service Desk">
             <img 
-              src="/avatar/AI_support.png" 
+              src="/avatar/AI_support.svg" 
               alt="Biểu trưng IT Service Desk" 
               width="36"
               height="36"
@@ -497,7 +497,7 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <img 
-              src="/avatar/AI_support.png" 
+              src="/avatar/AI_support.svg" 
               alt="Logo biểu trưng IT Service Desk" 
               width="24"
               height="24"

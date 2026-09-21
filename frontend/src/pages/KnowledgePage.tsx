@@ -1,10 +1,12 @@
+import { authApi } from "../services/authApi";
+import { api } from "../services/api";
 import { useQuery } from '@tanstack/react-query';
 import { knowledgeApi } from '../services/knowledgeApi';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Layout } from '../components/Layout';
 import { 
-  BookOpen, Search, Sparkles, HelpCircle, 
+  BookOpen, Search, Ticket as TicketIcon, Sparkles, HelpCircle, 
   ChevronRight, Bot, ArrowRight, Printer,
   Shield, Cpu, Wifi, Lock, X, Check, ThumbsUp, ThumbsDown, Copy,
   Plus, Trash2, ChevronDown, ChevronUp, FileText, CheckCircle2, MessageCircleQuestion
@@ -35,142 +37,159 @@ interface FAQItem {
 
 const DEFAULT_ARTICLES: Article[] = [
   {
-    id: 1,
-    category: 'DEVICE',
-    categoryLabel: 'Thiết bị & Máy in',
-    title: 'Hướng dẫn cài đặt Driver máy in văn phòng và kết nối qua mạng IP nội bộ',
-    desc: 'Các bước thêm máy in Canon / HP / Ricoh trên Windows 10/11 và macOS mà không cần đĩa cài.',
-    views: '3.1k lượt xem',
-    time: 'Cập nhật 1 ngày trước',
-    badge: 'Phổ biến',
-    content: 'Tất cả các tầng văn phòng đều được trang bị máy in mạng đa năng. Nhân viên có thể tự cài đặt theo địa chỉ IP máy in của tầng mình.',
-    steps: [
-      'Vào Settings > Devices > Printers & Scanners > Chọn "Add a printer or scanner".',
-      'Chọn "The printer that I want isn\'t listed" > Chọn "Add a printer using an IP address or hostname".',
-      'Nhập IP máy in (địa chỉ IP được dán trực tiếp trên thân máy in tại tầng của bạn).',
-      'Chọn Driver phù hợp (Canon Generic Plus UFR II hoặc HP Universal Print Driver) và in trang kiểm tra (Print Test Page).'
+    "id": 1,
+    "category": "DEVICE",
+    "categoryLabel": "Thiết bị & Máy in",
+    "title": "Hướng dẫn cài đặt Driver máy in văn phòng và kết nối qua mạng IP nội bộ",
+    "desc": "Các bước thêm máy in Canon / HP / Ricoh trên Windows 10/11 và macOS mà không cần đĩa cài.",
+    "views": "3.5k lượt xem",
+    "time": "Cập nhật 1 ngày trước",
+    "badge": "Phổ biến",
+    "content": "Tất cả các tầng văn phòng của AZ Media 247 đều được trang bị máy in mạng đa năng tốc độ cao. Nhân viên có thể tự cài đặt theo địa chỉ IP máy in của tầng mình mà không cần gọi IT.",
+    "steps": [
+      "Vào Windows Settings > Devices > Printers & Scanners > Chọn 'Add a printer or scanner'.",
+      "Chọn 'The printer that I want isn't listed' > Chọn 'Add a printer using an IP address or hostname'.",
+      "Nhập IP máy in văn phòng (Tầng 1: 192.168.1.200, Tầng 2: 192.168.1.201, Tầng 3: 192.168.1.202).",
+      "Chọn Driver phù hợp (Canon Generic Plus UFR II hoặc HP Universal Print Driver) và in trang kiểm tra (Print Test Page)."
     ]
   },
   {
-    id: 2,
-    category: 'DEVICE',
-    categoryLabel: 'Thiết bị & Máy in',
-    title: 'Xử lý lỗi máy in báo Offline hoặc kẹt giấy (Paper Jam)',
-    desc: 'Cách reset dịch vụ Print Spooler và kiểm tra khay giấy an toàn.',
-    views: '1.5k lượt xem',
-    time: 'Cập nhật 4 ngày trước',
-    badge: 'Khắc phục nhanh',
-    content: 'Lỗi máy in báo Offline thường xảy ra khi hàng đợi in bị treo hoặc khay giấy bị lệch cảm biến.',
-    steps: [
-      'Mở Run (Win + R), gõ services.msc, tìm dịch vụ "Print Spooler" > Chọn "Restart".',
-      'Kiểm tra khay giấy số 1 và 2 xem giấy có bị nhăn hoặc đặt quá nhiều không.',
-      'Nếu máy in báo lỗi kẹt giấy, mở nắp hông theo chiều mũi tên, nhẹ nhàng rút giấy kẹt theo chiều quay của trục cuốn (không giật mạnh).',
-      'Đóng chặt nắp máy in và in lại tài liệu.'
+    "id": 2,
+    "category": "DEVICE",
+    "categoryLabel": "Thiết bị & Máy in",
+    "title": "Xử lý lỗi máy in báo Offline hoặc kẹt giấy (Paper Jam)",
+    "desc": "Cách reset dịch vụ Print Spooler và gỡ kẹt giấy an toàn không làm rách bao lụa.",
+    "views": "2.1k lượt xem",
+    "time": "Cập nhật 3 ngày trước",
+    "badge": "Khắc phục nhanh",
+    "content": "Lỗi máy in báo Offline thường xảy ra khi hàng đợi in (Print Queue) bị treo hoặc khay giấy bị lệch cảm biến.",
+    "steps": [
+      "Mở cửa sổ Run (Win + R), gõ services.msc, tìm dịch vụ 'Print Spooler' > Nhấp chuột phải chọn 'Restart'.",
+      "Kiểm tra khay nạp giấy xem giấy có bị ẩm, nhăn hoặc đặt quá vạch giới hạn MAX không.",
+      "Nếu máy báo kẹt giấy (Jam in cartridge area), mở nắp hông theo chiều mũi tên, nhẹ nhàng rút giấy kẹt theo chiều quay của trục cuốn (tuyệt đối không giật ngược chiều).",
+      "Đóng chặt nắp máy in, nhấn nút Resume/OK trên máy để tiếp tục in."
     ]
   },
   {
-    id: 3,
-    category: 'AUTH',
-    categoryLabel: 'Tài khoản & Xác thực',
-    title: 'Hướng dẫn khôi phục mật khẩu tài khoản nội bộ (SSO)',
-    desc: 'Các bước reset mật khẩu qua email công ty và kích hoạt lại ứng dụng xác thực.',
-    views: '1.2k lượt xem',
-    time: 'Cập nhật 2 ngày trước',
-    badge: 'Phổ biến',
-    content: 'Để bảo vệ an toàn thông tin theo chuẩn bảo mật doanh nghiệp, mật khẩu tài khoản SSO cần được cập nhật định kỳ mỗi 90 ngày.',
-    steps: [
-      'Truy cập cổng đăng nhập nội bộ tại cổng đăng nhập tài khoản của doanh nghiệp và nhấn vào "Quên mật khẩu".',
-      'Nhập địa chỉ email công vụ của bạn để nhận mã OTP xác thực khôi phục qua email.',
-      'Nhập mã OTP 6 số và thiết lập mật khẩu mới (tối thiểu 8 ký tự, gồm chữ hoa, số và ký tự đặc biệt).',
-      'Đăng nhập lại trên các ứng dụng liên kết (Outlook, Slack, VPN) với mật khẩu mới.'
+    "id": 3,
+    "category": "AUTH",
+    "categoryLabel": "Tài khoản & Xác thực",
+    "title": "Hướng dẫn khôi phục mật khẩu tài khoản nội bộ AZ Media 247",
+    "desc": "Các bước reset mật khẩu qua email công ty và kích hoạt lại ứng dụng xác thực nhanh chóng.",
+    "views": "4.2k lượt xem",
+    "time": "Cập nhật hôm nay",
+    "badge": "Phổ biến",
+    "content": "Để bảo vệ an toàn thông tin theo chuẩn ITIL & ISO 27001 của AZ Media 247, mật khẩu tài khoản cần có độ phức tạp cao và cập nhật định kỳ.",
+    "steps": [
+      "Truy cập cổng đăng nhập nội bộ tại azmedia247.com/login và nhấn vào 'Quên mật khẩu'.",
+      "Nhập địa chỉ email công vụ của bạn để hệ thống gửi mã OTP xác thực khôi phục qua hòm thư.",
+      "Nhập mã OTP 6 số nhận được và thiết lập mật khẩu mới (tối thiểu 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt).",
+      "Đăng nhập lại trên các ứng dụng liên kết (Outlook, Slack, Teams, VPN) với mật khẩu mới vừa đổi."
     ]
   },
   {
-    id: 4,
-    category: 'NETWORK',
-    categoryLabel: 'Mạng & VPN',
-    title: 'Cách kết nối OpenVPN khi làm việc từ xa (Work from Home)',
-    desc: 'Cài đặt cấu hình file .ovpn, xác thực OTP và xử lý lỗi không truy cập được server nội bộ.',
-    views: '2.5k lượt xem',
-    time: 'Cập nhật 1 tuần trước',
-    badge: 'Quan trọng',
-    content: 'Tất cả nhân viên làm việc từ xa (WFH) bắt buộc phải bật OpenVPN trước khi truy cập tài nguyên cơ sở dữ liệu nội bộ.',
-    steps: [
-      'Tải ứng dụng OpenVPN Client phiên bản tương thích với hệ điều hành của bạn.',
-      'Nhập file cấu hình vpn-company-profile.ovpn được cấp bởi phòng IT.',
-      'Nhập tài khoản đăng nhập và mã Authenticator OTP khi kết nối.',
-      'Kiểm tra địa chỉ IP nội bộ đã được cấp thành công theo hướng dẫn cấp phát bảo mật của phòng IT.'
+    "id": 4,
+    "category": "NETWORK",
+    "categoryLabel": "Mạng & VPN",
+    "title": "Cách kết nối OpenVPN khi làm việc từ xa (Work from Home - WFH)",
+    "desc": "Cài đặt cấu hình file .ovpn, xác thực 2 bước và xử lý lỗi không truy cập được server nội bộ.",
+    "views": "3.8k lượt xem",
+    "time": "Cập nhật 2 ngày trước",
+    "badge": "Quan trọng",
+    "content": "Tất cả nhân viên làm việc từ xa (WFH) bắt buộc phải bật OpenVPN trước khi truy cập tài nguyên cơ sở dữ liệu, file server và CRM nội bộ của AZ Media 247.",
+    "steps": [
+      "Tải ứng dụng OpenVPN Client phiên bản tương thích với hệ điều hành của bạn (Windows / macOS / Linux).",
+      "Nhập file cấu hình vpn-azmedia247.ovpn được cấp bởi phòng IT ServiceDesk.",
+      "Nhập tài khoản đăng nhập và mã Authenticator OTP khi kết nối.",
+      "Kiểm tra biểu tượng OpenVPN chuyển sang màu xanh lá và truy cập thử cổng thông tin nội bộ."
     ]
   },
   {
-    id: 5,
-    category: 'SECURITY',
-    categoryLabel: 'Bảo mật & 2FA',
-    title: 'Kích hoạt xác thực 2 yếu tố (2FA) bằng Google Authenticator',
-    desc: 'Bảo mật tài khoản với 2FA và lưu trữ mã khôi phục dự phòng.',
-    views: '890 lượt xem',
-    time: 'Cập nhật 3 ngày trước',
-    badge: 'Bảo mật',
-    content: 'Bảo mật 2 lớp (2FA) giúp ngăn ngừa 99.9% nguy cơ bị chiếm đoạt tài khoản ngay cả khi mật khẩu bị lộ.',
-    steps: [
-      'Tải ứng dụng Google Authenticator hoặc Microsoft Authenticator trên điện thoại.',
-      'Vào mục Hồ sơ cá nhân > Bảo mật > Bật xác thực 2 bước.',
-      'Dùng ứng dụng quét mã QR trên màn hình.',
-      'Lưu lại 5 mã số dự phòng (Backup codes) vào nơi an toàn đề phòng mất thiết bị.'
+    "id": 5,
+    "category": "SECURITY",
+    "categoryLabel": "Bảo mật & 2FA",
+    "title": "Kích hoạt xác thực 2 yếu tố (2FA) bằng Google Authenticator",
+    "desc": "Bảo mật tài khoản với 2FA và lưu trữ mã khôi phục dự phòng an toàn.",
+    "views": "1.9k lượt xem",
+    "time": "Cập nhật 3 ngày trước",
+    "badge": "Bảo mật",
+    "content": "Xác thực 2 lớp (2FA) giúp ngăn chặn 99.9% nguy cơ bị tấn công chiếm đoạt tài khoản ngay cả khi mật khẩu bị lộ lọt.",
+    "steps": [
+      "Tải ứng dụng Google Authenticator hoặc Microsoft Authenticator trên điện thoại thông minh.",
+      "Đăng nhập tài khoản > Vào mục 'Hồ sơ cá nhân' > Chọn tab 'Bảo mật' > Nhấn 'Bật xác thực 2 bước'.",
+      "Mở ứng dụng trên điện thoại và quét mã QR hiển thị trên màn hình máy tính.",
+      "Lưu lại 5 mã dự phòng (Backup Codes) vào nơi an toàn đề phòng trường hợp mất hoặc đổi điện thoại."
     ]
   },
   {
-    id: 6,
-    category: 'SOFTWARE',
-    categoryLabel: 'Phần mềm & Cấp quyền',
-    title: 'Quy trình xin cấp bản quyền phần mềm Microsoft 365 & JetBrains',
-    desc: 'Hướng dẫn gửi ticket yêu cầu cấp key và thời gian phê duyệt tiêu chuẩn của IT Helpdesk.',
-    views: '640 lượt xem',
-    time: 'Cập nhật 5 ngày trước',
-    badge: 'Bản quyền',
-    content: 'Công ty cung cấp bản quyền phần mềm cho toàn bộ nhân sự chính thức phục vụ công việc chuyên môn.',
-    steps: [
-      'Vào mục "Tạo Ticket" trên ServiceDesk, chọn danh mục "Phần mềm & Cấp quyền".',
-      'Chọn loại phần mềm cần cấp (Microsoft 365 E5, JetBrains All Products, Figma Pro).',
-      'Đính kèm sự phê duyệt (Approval) của Trưởng bộ phận.',
-      'IT Support sẽ cấp tài khoản và gửi thông tin kích hoạt trong vòng 4 giờ làm việc.'
+    "id": 6,
+    "category": "SOFTWARE",
+    "categoryLabel": "Phần mềm & Cấp quyền",
+    "title": "Quy trình xin cấp bản quyền phần mềm Microsoft 365, Adobe & JetBrains",
+    "desc": "Hướng dẫn gửi ticket yêu cầu cấp key và thời gian phê duyệt tiêu chuẩn của IT Helpdesk.",
+    "views": "2.4k lượt xem",
+    "time": "Cập nhật 5 ngày trước",
+    "badge": "Bản quyền",
+    "content": "AZ Media 247 trang bị đầy đủ bản quyền phần mềm chuyên dụng cho nhân sự chính thức phục vụ công việc thiết kế, lập trình và truyền thông.",
+    "steps": [
+      "Vào mục 'Tạo Ticket' trên hệ thống ServiceDesk, chọn danh mục 'Phần mềm & Cấp quyền'.",
+      "Chọn gói phần mềm cần cấp (Microsoft 365 Business, Adobe Creative Cloud, JetBrains All Products, Figma Enterprise).",
+      "Đính kèm xác nhận (Approval) qua email hoặc tin nhắn của Trưởng bộ phận phụ trách.",
+      "Đội ngũ IT Support sẽ kiểm tra license pool, cấp tài khoản và bàn giao key kích hoạt trong vòng 2-4 giờ làm việc."
     ]
   },
   {
-    id: 7,
-    category: 'NETWORK',
-    categoryLabel: 'Mạng & VPN',
-    title: 'Khắc phục sự cố mạng Wifi nội bộ chập chờn hoặc không nhận IP',
-    desc: 'Các lệnh giải phóng IP (ipconfig /release) và flush DNS trên máy trạm Windows / macOS.',
-    views: '1.8k lượt xem',
-    time: 'Cập nhật 2 tuần trước',
-    content: 'Sự cố kết nối Wifi nội bộ thường do xung đột IP cục bộ hoặc cache DNS cũ.',
-    steps: [
-      'Tắt Wifi trên thiết bị, chờ 5 giây rồi bật lại và chọn mạng "Company-Secure-5G".',
-      'Trên Windows, mở Terminal gõ: ipconfig /flushdns rồi ipconfig /renew.',
-      'Trên macOS, mở Terminal gõ: sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder.',
-      'Nếu vẫn không nhận IP, khởi động lại máy hoặc liên hệ kỹ thuật IT tầng.'
+    "id": 7,
+    "category": "NETWORK",
+    "categoryLabel": "Mạng & VPN",
+    "title": "Khắc phục sự cố mạng Wifi văn phòng chập chờn hoặc không nhận IP",
+    "desc": "Các lệnh giải phóng IP (ipconfig /release) và flush DNS trên máy trạm Windows / macOS.",
+    "views": "3.1k lượt xem",
+    "time": "Cập nhật 1 tuần trước",
+    "content": "Sự cố kết nối Wifi văn phòng thường do xung đột địa chỉ IP cục bộ từ DHCP hoặc bộ nhớ đệm DNS cũ của máy tính.",
+    "steps": [
+      "Tắt Wifi trên thiết bị, chờ 5 giây rồi bật lại và chọn mạng 'AZMedia247-Enterprise-5G'.",
+      "Trên Windows: Mở Command Prompt (cmd) dưới quyền Run as Administrator, gõ: 'ipconfig /flushdns' rồi gõ tiếp 'ipconfig /renew'.",
+      "Trên macOS: Mở Terminal gõ lệnh: 'sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder' rồi nhập mật khẩu máy.",
+      "Nếu vẫn không vào được mạng, khởi động lại máy hoặc liên hệ ngay hotline IT Tầng: Ext 101."
     ]
   },
   {
-    id: 8,
-    category: 'SOFTWARE',
-    categoryLabel: 'Phần mềm & Cấp quyền',
-    title: 'Cài đặt và cấu hình chứng chỉ bảo mật SSL nội bộ trên trình duyệt',
-    desc: 'Tải file .crt và cài đặt vào Trusted Root Certification Authorities.',
-    views: '410 lượt xem',
-    time: 'Cập nhật 1 tháng trước',
-    content: 'Để tránh thông báo lỗi bảo mật "Your connection is not private" khi vào các trang nội bộ (*.internal.company.vn).',
-    steps: [
-      'Tải chứng chỉ gốc CompanyRootCA.crt từ cổng tài nguyên nội bộ.',
-      'Nhấp đúp chuột vào file certificate > chọn "Install Certificate".',
-      'Chọn lưu trữ tại: "Trusted Root Certification Authorities".',
-      'Khởi động lại trình duyệt Chrome hoặc Edge để áp dụng chứng chỉ.'
+    "id": 8,
+    "category": "SOFTWARE",
+    "categoryLabel": "Phần mềm & Cấp quyền",
+    "title": "Cài đặt và cấu hình chứng chỉ bảo mật SSL nội bộ trên trình duyệt",
+    "desc": "Tải file .crt và cài đặt vào Trusted Root Certification Authorities để loại bỏ cảnh báo trình duyệt.",
+    "views": "1.2k lượt xem",
+    "time": "Cập nhật 2 tuần trước",
+    "content": "Hướng dẫn loại bỏ thông báo cảnh báo bảo mật 'Kết nối của bạn không phải là kết nối riêng tư' khi truy cập các hệ thống quản trị nội bộ (*.azmedia247.com).",
+    "steps": [
+      "Tải chứng chỉ bảo mật gốc 'AZMediaRootCA.crt' từ cổng tài nguyên nội bộ.",
+      "Nhấp đúp chuột vào file certificate vừa tải > Chọn 'Install Certificate...'.",
+      "Chọn 'Local Machine' > Chọn 'Place all certificates in the following store' > Chọn thư mục 'Trusted Root Certification Authorities'.",
+      "Nhấn Next > Finish > Khởi động lại toàn bộ trình duyệt Chrome hoặc Edge để áp dụng chứng chỉ mới."
     ]
   }
 ];
 
 export const KnowledgePage = () => {
+  const cachedRole = localStorage.getItem("user_role");
+  const { data: currentUser } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: async () => {
+      const u = await authApi.getCurrentUser();
+      if (u?.role_name) {
+        localStorage.setItem("user_role", u.role_name);
+      }
+      return u;
+    },
+    staleTime: 5 * 60 * 1000
+  });
+
+  const userRole = currentUser?.role_name || cachedRole || "REQUESTER";
+  const isRequester = userRole === "REQUESTER";
+  const canManageArticles = userRole === "ADMIN" || userRole === "TEAM_LEAD" || userRole === "SUPPORT_AGENT";
+
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [aiQuestion, setAiQuestion] = useState('');
@@ -219,7 +238,7 @@ export const KnowledgePage = () => {
   const baseArticles = serverArticles && serverArticles.length > 0 ? serverArticles : DEFAULT_ARTICLES;
   const allArticles: Article[] = [...customArticles, ...baseArticles];
 
-  const handleAskAi = (e: React.FormEvent) => {
+  const handleAskAi = async (e: React.FormEvent) => {
     e.preventDefault();
     const query = aiQuestion.trim() || searchQuery.trim();
     if (!query) return;
@@ -227,16 +246,31 @@ export const KnowledgePage = () => {
     setIsAskingAi(true);
     setAiAnswer(null);
 
-    // Simulate RAG AI Instant Answer
-    setTimeout(() => {
-      setIsAskingAi(false);
+    try {
+      const resp = await api.post("/settings/ai/prompt-test", {
+        prompt: `Người dùng tìm kiếm hướng dẫn trong Kho tri thức: "${query}". Dựa trên các tài liệu hỗ trợ IT Helpdesk và quy trình nội bộ, hãy tóm tắt và hướng dẫn ngắn gọn các bước xử lý bằng Tiếng Việt.`,
+        temperature: 0.2
+      });
+      const reply = resp.data?.response || resp.data?.reply;
+      if (reply) {
+        setAiAnswer(reply);
+      } else {
+        throw new Error("No reply");
+      }
+    } catch (err) {
       setAiAnswer(
-        `Dựa trên tài liệu kho tri thức IT Helpdesk, để xử lý vấn đề "${query}":\n\n` +
-        `1. Kiểm tra thiết bị, dây cáp kết nối và đường truyền mạng nội bộ/VPN.\n` +
-        `2. Thực hiện theo các bước chuẩn trong tài liệu hướng dẫn tương ứng bên dưới.\n` +
-        `3. Nếu sự cố vẫn tiếp diễn, bạn có thể tạo Ticket để đội ngũ IT Helpdesk hỗ trợ trực tiếp theo cam kết SLA.`
+        `Dựa trên tài liệu kho tri thức IT ServiceDesk của AZ Media 247, để xử lý vấn đề "${query}":
+
+` +
+        `1. Kiểm tra nguồn điện, dây cáp kết nối và đường truyền mạng nội bộ/VPN.
+` +
+        `2. Thực hiện theo các bước chuẩn trong tài liệu hướng dẫn tương ứng bên dưới.
+` +
+        `3. Nếu cần hỗ trợ thêm, bạn có thể tạo Ticket để Kỹ thuật viên xử lý trực tiếp theo cam kết SLA.`
       );
-    }, 600);
+    } finally {
+      setIsAskingAi(false);
+    }
   };
 
   const filteredArticles = allArticles.filter(art => {
@@ -331,7 +365,7 @@ export const KnowledgePage = () => {
           <div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-indigo-600" />
-              Kho tri thức & FAQ
+              Kho tri thức
             </h1>
             <p className="text-xs text-slate-500 mt-1">
               Tra cứu tài liệu kỹ thuật, hướng dẫn giải quyết sự cố và trợ lý AI giải đáp tức thì.
@@ -339,21 +373,33 @@ export const KnowledgePage = () => {
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-indigo-600 border border-indigo-200 shadow-2xs transition-all cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Thêm bài viết mới</span>
-            </button>
+            {canManageArticles && (
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-indigo-600 border border-indigo-200 shadow-2xs transition-all cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Thêm bài viết mới</span>
+              </button>
+            )}
 
-            <Link
-              to="/tickets/new"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-all shrink-0"
-            >
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>Tạo Ticket hỗ trợ</span>
-            </Link>
+            {isRequester ? (
+              <Link
+                to="/tickets/new"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-all shrink-0"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+                <span>Tạo Ticket hỗ trợ</span>
+              </Link>
+            ) : (
+              <Link
+                to="/tickets"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-all shrink-0"
+              >
+                <TicketIcon className="w-3.5 h-3.5" />
+                <span>Xem danh sách Ticket</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -500,7 +546,7 @@ export const KnowledgePage = () => {
                         {art.badge}
                       </span>
                     )}
-                    {art.isCustom && (
+                    {art.isCustom && canManageArticles && (
                       <button
                         type="button"
                         onClick={(e) => handleDeleteArticle(art.id, e)}

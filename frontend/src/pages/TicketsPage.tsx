@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
+import { FullScreenLoader } from '../components/FullScreenLoader';
 import { ticketApi } from '../services/ticketApi';
 import { authApi } from '../services/authApi';
 import { 
@@ -89,14 +90,22 @@ export const TicketsPage = () => {
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const { data: currentUser } = useQuery({
+  const cachedRole = localStorage.getItem('user_role');
+  const { data: currentUser, isLoading: isUserLoading } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: authApi.getCurrentUser,
+    queryFn: async () => {
+      const u = await authApi.getCurrentUser();
+      if (u?.role_name) {
+        localStorage.setItem('user_role', u.role_name);
+      }
+      return u;
+    },
     staleTime: 5 * 60 * 1000
   });
 
-  const isRequester = currentUser?.role_name === 'REQUESTER';
-  const isAdmin = currentUser?.role_name === 'ADMIN';
+  const userRole = currentUser?.role_name || cachedRole || 'REQUESTER';
+  const isRequester = userRole === 'REQUESTER';
+  const isAdmin = userRole === 'ADMIN';
   const queryClient = useQueryClient();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -121,7 +130,7 @@ export const TicketsPage = () => {
     }
   };
 
-  const { data: tickets = [], refetch, isFetching } = useQuery({
+  const { data: tickets = [], refetch, isFetching, isLoading } = useQuery({
     queryKey: ['tickets'],
     queryFn: () => ticketApi.getTickets()
   });
@@ -251,6 +260,7 @@ export const TicketsPage = () => {
 
   return (
     <Layout>
+      
       <div className="w-full p-6 md:p-8 space-y-6 animate-in fade-in duration-200">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">

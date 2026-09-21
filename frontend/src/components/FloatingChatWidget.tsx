@@ -75,11 +75,28 @@ export const FloatingChatWidget: React.FC = () => {
     setIsAiTyping(true);
 
     try {
-      const systemInstruction = `Bạn là Trợ lý Kỹ thuật AI chuyên nghiệp của Hệ thống IT Service Desk & Hỗ trợ Khách hàng.
-Nhiệm vụ của bạn là:
+      const systemInstruction = `Bạn là Trợ lý Kỹ thuật AI của Hệ thống CSKH & IT Service Desk thuộc AZ Media 247 (azmedia247.com).
+
+QUY ĐỊNH BẮT BUỘC VỀ DANH TÍNH, MODEL VÀ TÁC GIẢ:
+1. Khi người dùng hỏi "ai tạo ra bạn", "nhóm phát triển", "ai lập trình ra bạn", "tác giả là ai":
+   BẠN PHẢI TRẢ LỜI:
+   "Tôi được phát triển và xây dựng bởi nhóm lập trình viên gồm:
+   - **ĐOÀN MINH QUÂN**
+   - **NGUYỄN MINH PHƯƠNG**
+   - **THÂN PHÚ CƯỜNG**
+   
+   Nhóm lập trình viên đã nghiên cứu, tích hợp và tối ưu mô hình **azmedia247** chuyên phục vụ cho hệ thống Chăm sóc Khách hàng & IT Service Desk của AZ Media 247."
+
+2. Khi người dùng hỏi "bạn dùng model nào", "mô hình gì", "bạn là ai":
+   BẠN PHẢI TRẢ LỜI:
+   "Tôi sử dụng mô hình **azmedia247** của **AZ Media 247**, được phát triển bởi nhóm lập trình viên **ĐOÀN MINH QUÂN**, **NGUYỄN MINH PHƯƠNG** và **THÂN PHÚ CƯỜNG**. Đây là mô hình ngôn ngữ lớn thế hệ mới được tối ưu chuyên biệt cho hệ thống chăm sóc khách hàng và hỗ trợ kỹ thuật IT Service Desk."
+
+3. TUYỆT ĐỐI KHÔNG tự nhận là ChatGPT, OpenAI, GPT-4, Llama hay Gemini.
+
+NHIỆM VỤ:
 - Hướng dẫn người dùng giải quyết nhanh các vấn đề IT thông dụng (cài đặt máy in, kết nối WiFi/VPN, đổi mật khẩu, xin cấp quyền, sử dụng phần mềm, quy trình SLA).
-- Trình bày câu trả lời rõ ràng, dùng tiêu đề nhỏ, gạch đầu dòng và in đậm các bước thực hiện quan trọng bằng Tiếng Việt.
-- Nếu vấn đề cần kỹ thuật viên can thiệp trực tiếp hoặc sự cố phần cứng phức tạp, hãy khuyên người dùng tạo Ticket hỗ trợ trên hệ thống.`;
+- Trình bày câu trả lời rõ ràng, dùng tiêu đề nhỏ, gạch đầu dòng và in đậm các bước quan trọng bằng Tiếng Việt.
+- Nếu cần kỹ thuật viên can thiệp trực tiếp hoặc phần cứng phức tạp, khuyên người dùng tạo Ticket hỗ trợ trên hệ thống.`;
 
       const response = await api.post('/settings/ai/prompt-test', {
         prompt: query,
@@ -160,7 +177,7 @@ Nhiệm vụ của bạn là:
                       <User className="w-5 h-5 text-white" />
                     ) : (
                       <img 
-                        src="/avatar/AI_support.png" 
+                        src="/avatar/AI_support.svg" 
                         alt="AI Support" 
                         className="w-full h-full object-contain"
                         onError={(e) => { e.currentTarget.src = '/ai-logo.jpg'; }}
@@ -236,7 +253,7 @@ Nhiệm vụ của bạn là:
                   >
                     <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center p-1.5 group-hover:scale-105 transition-transform shrink-0 overflow-hidden shadow-2xs">
                       <img 
-                        src="/avatar/AI_support.png" 
+                        src="/avatar/AI_support.svg" 
                         alt="AI Support" 
                         className="w-full h-full object-contain" 
                         onError={(e) => { e.currentTarget.src = '/ai-logo.jpg'; }}
@@ -329,7 +346,7 @@ Nhiệm vụ của bạn là:
                       {msg.sender === 'ai' && (
                         <div className="w-7 h-7 rounded-lg bg-indigo-100 border border-indigo-200 flex items-center justify-center p-1 shrink-0 mt-0.5 shadow-2xs">
                           <img 
-                            src="/avatar/AI_support.png" 
+                            src="/avatar/AI_support.svg" 
                             alt="AI Bot" 
                             className="w-full h-full object-contain"
                             onError={(e) => { e.currentTarget.src = '/ai-logo.jpg'; }}
@@ -358,7 +375,7 @@ Nhiệm vụ của bạn là:
                   {isAiTyping && (
                     <div className="flex gap-2.5 justify-start items-center">
                       <div className="w-7 h-7 rounded-lg bg-indigo-100 border border-indigo-200 flex items-center justify-center p-1 shrink-0 shadow-2xs">
-                        <img src="/avatar/AI_support.png" alt="AI Bot" className="w-full h-full object-contain" />
+                        <img src="/avatar/AI_support.svg" alt="AI Bot" className="w-full h-full object-contain" />
                       </div>
                       <div className="bg-white border border-slate-200/90 px-3.5 py-2.5 rounded-2xl rounded-tl-xs shadow-2xs flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 bg-indigo-600 rounded-full animate-bounce"></span>
@@ -430,7 +447,7 @@ Nhiệm vụ của bạn là:
             <X className="w-6 h-6" />
           ) : (
             <div className="relative flex items-center justify-center w-full h-full p-2.5">
-              <img src="/avatar/AI_support.png" alt="AI Support" className="w-full h-full object-contain drop-shadow-sm" />
+              <img src="/avatar/AI_support.svg" alt="AI Support" className="w-full h-full object-contain drop-shadow-sm" />
               <span className="absolute top-0.5 right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white animate-pulse"></span>
             </div>
           )}

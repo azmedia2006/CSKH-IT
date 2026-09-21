@@ -1,3 +1,5 @@
+import { authApi } from "../services/authApi";
+import { useQuery } from "@tanstack/react-query";
 import React, { useState, useMemo } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -7,9 +9,10 @@ import {
   ChevronRight, Bookmark, BookmarkCheck,
   Printer, Lock, Wifi, Cpu, Shield, CheckCircle2,
   X, RefreshCw, Send, LifeBuoy, Eye, Copy, Zap,
-  CheckCircle, ArrowUpRight, Lightbulb, ArrowLeft
+  CheckCircle, ArrowUpRight, Lightbulb, ArrowLeft, Trash2, Edit3
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { faqSyncApi, faqDeleteApi } from '../services/knowledgeApi';
 
 export interface FAQItem {
   id: string;
@@ -282,15 +285,98 @@ export const FaqPage = () => {
     return initialMap;
   });
 
+  const cachedRole = localStorage.getItem("user_role");
+  const { data: currentUser } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: async () => {
+      const u = await authApi.getCurrentUser();
+      if (u?.role_name) {
+        localStorage.setItem("user_role", u.role_name);
+      }
+      return u;
+    },
+    staleTime: 5 * 60 * 1000
+  });
+
+  const userRole = currentUser?.role_name || cachedRole || "REQUESTER";
+  const canManageFaqs = userRole === "ADMIN" || userRole === "TEAM_LEAD" || userRole === "SUPPORT_AGENT";
+
+  // Pending FAQs state for Admin review
+  const [pendingFaqs, setPendingFaqs] = useState<FAQItem[]>(() => {
+    try {
+      const saved = localStorage.getItem("pending_faqs_submissions_v1");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+  const [activeFaqTab, setActiveFaqTab] = useState<"approved" | "pending">("approved");
+
+  // Admin FAQ editing state
+  const [editingFaq, setEditingFaq] = useState<FAQItem | null>(null);
+  const [editCategory, setEditCategory] = useState('DEVICE');
+  const [editQuestion, setEditQuestion] = useState('');
+  const [editAnswer, setEditAnswer] = useState('');
+  const [editPriority, setEditPriority] = useState<'P1' | 'P2' | 'P3' | 'P4'>('P3');
+
+  const handleOpenEditModal = (faq: FAQItem, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setEditingFaq(faq);
+    setEditCategory(faq.category || 'DEVICE');
+    setEditQuestion(faq.question || '');
+    setEditAnswer(faq.answer || '');
+    setEditPriority((faq.priorityLevel as any) || 'P3');
+  };
+
+  const handleSaveEditFaq = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingFaq || !editQuestion.trim()) return;
+
+    try {
+      const res = await faqDeleteApi.updateFaq(editingFaq.id, {
+        category: editCategory,
+        question: editQuestion.trim(),
+        answer: editAnswer.trim(),
+        priorityLevel: editPriority
+      });
+
+      if (res?.item) {
+        setFaqList(prev => prev.map(f => f.id === editingFaq.id ? { ...f, ...res.item } : f));
+        setPendingFaqs(prev => prev.map(f => f.id === editingFaq.id ? { ...f, ...res.item } : f));
+      }
+      refetchServerFaqs();
+      setEditingFaq(null);
+      showToast("✓ Đã cập nhật câu hỏi thành công!");
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Cập nhật câu hỏi thất bại.");
+    }
+  };
+
   const [faqList, setFaqList] = useState<FAQItem[]>(() => {
     try {
       const saved = localStorage.getItem('custom_faqs_list_v2');
-      if (saved) {
-        return JSON.parse(saved);
-      }
+      if (saved) return JSON.parse(saved);
     } catch {}
     return INITIAL_FAQS;
   });
+
+  // Sync with Server DB
+  const { data: serverFaqs, refetch: refetchServerFaqs } = useQuery({
+    queryKey: ["serverFaqsList"],
+    queryFn: faqSyncApi.getAllFaqs,
+    staleTime: 10 * 1000,
+    refetchInterval: 5000 // Poll every 5s for new submissions
+  });
+
+  React.useEffect(() => {
+    if (serverFaqs?.approved && serverFaqs.approved.length > 0) {
+      setFaqList(serverFaqs.approved as any);
+      localStorage.setItem("custom_faqs_list_v2", JSON.stringify(serverFaqs.approved));
+    }
+    if (serverFaqs?.pending) {
+      setPendingFaqs(serverFaqs.pending as any);
+      localStorage.setItem("pending_faqs_submissions_v1", JSON.stringify(serverFaqs.pending));
+    }
+  }, [serverFaqs]);
 
   // AI Assistant in FAQ
   const [aiResponse, setAiResponse] = useState<string | null>(null);
@@ -431,42 +517,68 @@ export const FaqPage = () => {
     }, 400);
   };
 
-  const handleSubmitNewQuestion = (e: React.FormEvent) => {
+  const handleApproveFaq = async (faqId: string) => {
+    try {
+      const res = await faqSyncApi.approveQuestion(faqId);
+      if (res?.item) {
+        setFaqList(prev => [res.item as any, ...prev]);
+        setPendingFaqs(prev => prev.filter(f => f.id !== faqId));
+      }
+      refetchServerFaqs();
+      showToast("✓ Đã duyệt và xuất bản câu hỏi lên Hỏi đáp & FAQ!");
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Duyệt câu hỏi thất bại.");
+    }
+  };
+
+  const handleDeleteApprovedFaq = async (faqId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm("Bạn có chắc chắn muốn xóa vĩnh viễn câu hỏi FAQ này không?")) return;
+    try {
+      await faqDeleteApi.deleteFaq(faqId);
+      setFaqList(prev => prev.filter(f => f.id !== faqId));
+      refetchServerFaqs();
+      showToast("Đã xóa câu hỏi FAQ thành công.");
+      if (id && id === faqId) {
+        navigate("/faq");
+      }
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Xóa câu hỏi thất bại.");
+    }
+  };
+
+  const handleRejectFaq = async (faqId: string) => {
+    if (!confirm("Bạn có chắc muốn từ chối và xóa câu hỏi đóng góp này?")) return;
+    try {
+      await faqSyncApi.rejectQuestion(faqId);
+      setPendingFaqs(prev => prev.filter(f => f.id !== faqId));
+      refetchServerFaqs();
+      showToast("Đã từ chối câu hỏi đóng góp.");
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Xóa câu hỏi thất bại.");
+    }
+  };
+
+  const handleSubmitNewQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newQuestion.trim()) return;
 
-    const catObj = categories.find(c => c.id === newCategory) || categories[1];
+    try {
+      const res = await faqSyncApi.submitQuestion({
+        category: newCategory,
+        question: newQuestion.trim(),
+        details: newDetails.trim()
+      });
 
-    const newFaqItem: FAQItem = {
-      id: `faq-custom-${Date.now()}`,
-      category: newCategory,
-      categoryLabel: catObj.label,
-      question: newQuestion.trim(),
-      answer: newDetails.trim() || 'Câu hỏi này đang được kỹ thuật viên IT tiếp nhận và biên soạn hướng dẫn chi tiết.',
-      views: 1,
-      initialLikes: 0,
-      initialDislikes: 0,
-      updatedAt: 'Vừa xong',
-      tags: ['Đóng góp mới', catObj.label],
-      priorityLevel: 'P3'
-    };
+      setShowSubmitModal(false);
+      setNewQuestion("");
+      setNewDetails("");
+      refetchServerFaqs();
 
-    const updated = [newFaqItem, ...faqList];
-    const updatedStats = {
-      ...statsMap,
-      [newFaqItem.id]: { likes: 0, dislikes: 0 }
-    };
-
-    setFaqList(updated);
-    setStatsMap(updatedStats);
-    localStorage.setItem('custom_faqs_list_v2', JSON.stringify(updated));
-    localStorage.setItem('faq_real_stats_counts_v2', JSON.stringify(updatedStats));
-
-    setShowSubmitModal(false);
-    setNewQuestion('');
-    setNewDetails('');
-    showToast('Đã gửi câu hỏi thắc mắc thành công!');
-    navigate(`/faq/${newFaqItem.id}`);
+      showToast("✓ Câu hỏi đã được gửi thành công và đang chờ Admin duyệt tay trước khi hiển thị!");
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Gửi câu hỏi thất bại.");
+    }
   };
 
   const [activeQuickTag, setActiveQuickTag] = useState<string | null>(null);
@@ -566,6 +678,26 @@ export const FaqPage = () => {
                 </button>
 
                 <div className="flex items-center gap-2 text-xs">
+                  {canManageFaqs && (
+                    <div className="flex items-center gap-1 mr-1">
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenEditModal(currentFaq, e)}
+                        className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer"
+                        title="Chỉnh sửa câu hỏi này"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteApprovedFaq(currentFaq.id, e)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Xóa câu hỏi FAQ này"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                   <span className="bg-indigo-50 text-indigo-700 border border-indigo-100 px-2.5 py-0.5 rounded-md font-semibold text-[11px]">
                     {currentFaq.categoryLabel}
                   </span>
@@ -930,17 +1062,104 @@ export const FaqPage = () => {
 
           {/* FAQ List Cards */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <span>Danh sách câu hỏi</span>
-                <span className="text-xs font-normal text-slate-400">({filteredFaqs.length})</span>
-              </h2>
-              <div className="flex items-center gap-3 text-xs text-slate-400">
-                <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Đã kiểm duyệt</span>
+            {/* Admin Moderation Controls */}
+            {canManageFaqs && (
+              <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveFaqTab("approved")}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                    activeFaqTab === "approved"
+                      ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  Đã kiểm duyệt ({faqList.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveFaqTab("pending")}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                    activeFaqTab === "pending"
+                      ? "bg-amber-500 text-white border-amber-500 shadow-2xs"
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>Chờ duyệt đóng góp</span>
+                  {pendingFaqs.length > 0 && (
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                      activeFaqTab === "pending" ? "bg-white text-amber-700" : "bg-amber-100 text-amber-800 border border-amber-300"
+                    }`}>
+                      {pendingFaqs.length}
+                    </span>
+                  )}
+                </button>
               </div>
-            </div>
+            )}
 
-            {filteredFaqs.length === 0 ? (
+            {canManageFaqs && activeFaqTab === "pending" ? (
+              <div className="space-y-4">
+                {pendingFaqs.length === 0 ? (
+                  <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
+                    <h3 className="text-sm font-bold text-slate-800">Không có câu hỏi nào chờ duyệt</h3>
+                    <p className="text-xs text-slate-500">Tất cả đóng góp của người dùng đã được duyệt xong.</p>
+                  </div>
+                ) : (
+                  pendingFaqs.map((p) => (
+                    <div key={p.id} className="p-5 bg-amber-50/40 border border-amber-200/90 rounded-2xl space-y-3 shadow-2xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-200 px-2.5 py-0.5 rounded-md">
+                          {p.categoryLabel}
+                        </span>
+                        <span className="text-[11px] text-slate-400">{p.updatedAt}</span>
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900">{p.question}</h3>
+                      <p className="text-xs text-slate-600 whitespace-pre-line bg-white p-3 rounded-xl border border-slate-200">
+                        {p.answer}
+                      </p>
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-amber-100">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditModal(p)}
+                          className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl cursor-pointer flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Sửa nội dung</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRejectFaq(p.id)}
+                          className="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-white hover:bg-rose-50 border border-rose-200 rounded-xl cursor-pointer"
+                        >
+                          Từ chối
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleApproveFaq(p.id)}
+                          className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-2xs cursor-pointer flex items-center gap-1"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Duyệt tay & Xuất bản</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between px-1">
+                <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <span>Danh sách câu hỏi</span>
+                  <span className="text-xs font-normal text-slate-400">({filteredFaqs.length})</span>
+                </h2>
+                <div className="flex items-center gap-3 text-xs text-slate-400">
+                  <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Đã kiểm duyệt</span>
+                </div>
+              </div>
+            )}
+
+            {activeFaqTab === "approved" && (filteredFaqs.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3 shadow-2xs">
                 <HelpCircle className="w-10 h-10 text-slate-300 mx-auto" />
                 <div className="space-y-1">
@@ -993,6 +1212,26 @@ export const FaqPage = () => {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
+                        {canManageFaqs && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={(e) => handleOpenEditModal(faq, e)}
+                              className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                              title="Chỉnh sửa câu hỏi"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => handleDeleteApprovedFaq(faq.id, e)}
+                              className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              title="Xóa câu hỏi này"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
                         <button
                           type="button"
                           onClick={(e) => handleToggleSave(faq.id, e)}
@@ -1013,7 +1252,7 @@ export const FaqPage = () => {
                   );
                 })}
               </div>
-            )}
+            ))}
           </div>
 
 
@@ -1021,6 +1260,113 @@ export const FaqPage = () => {
       )}
 
       {/* Modal: Đóng góp câu hỏi mới */}
+            {/* Admin Edit Modal */}
+      {editingFaq && createPortal(
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+                  <Edit3 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Quản Trị: Chỉnh Sửa Câu Hỏi FAQ</h3>
+                  <p className="text-xs text-slate-500">Cập nhật nội dung câu hỏi, câu trả lời và mức độ ưu tiên</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingFaq(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditFaq} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Chủ đề / Danh mục <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:bg-white focus:outline-hidden focus:border-indigo-500 transition-colors"
+                  >
+                    <option value="SLA">SLA & Quy trình</option>
+                    <option value="AUTH">Tài khoản & Đăng nhập</option>
+                    <option value="DEVICE">Thiết bị & Máy in</option>
+                    <option value="NETWORK">Mạng & VPN</option>
+                    <option value="SOFTWARE">Phần mềm & Cấp quyền</option>
+                    <option value="SECURITY">Bảo mật & 2FA</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Mức độ ưu tiên (SLA)
+                  </label>
+                  <select
+                    value={editPriority}
+                    onChange={(e) => setEditPriority(e.target.value as any)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:bg-white focus:outline-hidden focus:border-indigo-500 transition-colors"
+                  >
+                    <option value="P1">P1 - Khẩn cấp (Critical)</option>
+                    <option value="P2">P2 - Cao (High)</option>
+                    <option value="P3">P3 - Trung bình (Medium)</option>
+                    <option value="P4">P4 - Thấp (Low)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Câu hỏi <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editQuestion}
+                  onChange={(e) => setEditQuestion(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:outline-hidden focus:border-indigo-500 transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Nội dung câu trả lời / Hướng dẫn xử lý <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={5}
+                  required
+                  value={editAnswer}
+                  onChange={(e) => setEditAnswer(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:outline-hidden focus:border-indigo-500 transition-colors resize-y"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingFaq(null)}
+                  className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Cập nhật câu hỏi</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {showSubmitModal && createPortal(
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150">

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Navigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Layout } from '../components/Layout';
+import { FullScreenLoader } from '../components/FullScreenLoader';
 import { api } from '../services/api';
 import { authApi } from '../services/authApi';
 import { 
@@ -53,14 +54,21 @@ export const CustomersPage = () => {
     setTimeout(() => setNotice(null), 3500);
   };
 
-  // Current user query to sync active profile
-  const { data: currentUser } = useQuery({
+  const cachedRole = localStorage.getItem('user_role');
+  const { data: currentUser, isLoading: isUserLoading } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: authApi.getCurrentUser,
+    queryFn: async () => {
+      const u = await authApi.getCurrentUser();
+      if (u?.role_name) {
+        localStorage.setItem('user_role', u.role_name);
+      }
+      return u;
+    },
     staleTime: 5 * 60 * 1000
   });
 
-  if (currentUser?.role_name === 'REQUESTER') {
+  const userRole = currentUser?.role_name || cachedRole || '';
+  if (userRole === 'REQUESTER') {
     return <Navigate to="/tickets" replace />;
   }
 
@@ -262,6 +270,7 @@ export const CustomersPage = () => {
 
   return (
     <Layout>
+      
       <div className="w-full p-6 md:p-8 space-y-6 animate-in fade-in duration-200">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">

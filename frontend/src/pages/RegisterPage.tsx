@@ -198,7 +198,7 @@ export const RegisterPage = () => {
         <div className="flex flex-col items-center mb-6 text-center">
           <div className="mb-3 group cursor-pointer">
             <img 
-              src="/avatar/AI_support.png" 
+              src="/avatar/AI_support.svg" 
               alt="AI Support Logo" 
               className="w-14 h-14 object-contain drop-shadow-sm group-hover:scale-105 transition-transform" 
             />
