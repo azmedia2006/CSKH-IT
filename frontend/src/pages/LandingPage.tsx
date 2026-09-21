@@ -174,7 +174,7 @@ export const LandingPage: React.FC = () => {
           
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-semibold">
             <ShieldCheck className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-            <span>Hệ Thống IT Service Desk Chuẩn Hóa • Nhóm 10</span>
+            <span>Hệ Thống IT Service Desk Chuẩn Hóa</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 leading-snug sm:leading-tight">
@@ -229,45 +229,45 @@ export const LandingPage: React.FC = () => {
 
                 {/* Mockup Table */}
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-xs sm:text-sm text-left" aria-label="Bảng mô phỏng danh sách ticket">
+                  <table className="w-full min-w-[720px] text-xs sm:text-sm text-left border-collapse table-auto whitespace-nowrap" aria-label="Bảng mô phỏng danh sách ticket">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
                       <tr>
-                        <th scope="col" className="px-3.5 py-2.5">Mã Ticket</th>
-                        <th scope="col" className="px-3.5 py-2.5">Tiêu đề yêu cầu</th>
-                        <th scope="col" className="px-3.5 py-2.5">Danh mục</th>
-                        <th scope="col" className="px-3.5 py-2.5">Mức ưu tiên</th>
-                        <th scope="col" className="px-3.5 py-2.5">Người xử lý</th>
-                        <th scope="col" className="px-3.5 py-2.5">Trạng thái</th>
-                        <th scope="col" className="px-3.5 py-2.5 text-right">Hạn SLA</th>
+                        <th scope="col" className="px-3.5 py-2.5 align-middle whitespace-nowrap">Mã Ticket</th>
+                        <th scope="col" className="px-3.5 py-2.5 align-middle whitespace-nowrap">Tiêu đề yêu cầu</th>
+                        <th scope="col" className="px-3.5 py-2.5 align-middle whitespace-nowrap">Danh mục</th>
+                        <th scope="col" className="px-3.5 py-2.5 align-middle whitespace-nowrap">Mức ưu tiên</th>
+                        <th scope="col" className="px-3.5 py-2.5 align-middle whitespace-nowrap">Người xử lý</th>
+                        <th scope="col" className="px-3.5 py-2.5 align-middle whitespace-nowrap">Trạng thái</th>
+                        <th scope="col" className="px-3.5 py-2.5 align-middle whitespace-nowrap text-right">Hạn SLA</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-800">
-                      <tr className="hover:bg-slate-50/70">
-                        <td className="px-3.5 py-2.5 font-mono font-bold text-indigo-600">TCK-1001</td>
-                        <td className="px-3.5 py-2.5 font-medium text-slate-900">Mất kết nối mạng VPN toàn văn phòng</td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">Mạng & VPN</span></td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">P1 Khẩn cấp</span></td>
-                        <td className="px-3.5 py-2.5 text-slate-700">Phạm Quốc Tuấn</td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Đang xử lý</span></td>
-                        <td className="px-3.5 py-2.5 text-right text-rose-700 font-mono font-semibold">Còn 45 phút</td>
+                      <tr className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap font-mono font-bold text-indigo-600">TCK-1001</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap font-medium text-slate-900">Mất kết nối mạng VPN toàn văn phòng</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs inline-block">Mạng & VPN</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 inline-block">P1 Khẩn cấp</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap text-slate-700">Phạm Quốc Tuấn</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 inline-block">Đang xử lý</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap text-right text-rose-700 font-mono font-semibold">Còn 45 phút</td>
                       </tr>
-                      <tr className="hover:bg-slate-50/70">
-                        <td className="px-3.5 py-2.5 font-mono font-bold text-indigo-600">TCK-1002</td>
-                        <td className="px-3.5 py-2.5 font-medium text-slate-900">Yêu cầu cài đặt máy in tại tầng 3</td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">Thiết bị</span></td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">P3 Trung bình</span></td>
-                        <td className="px-3.5 py-2.5 text-slate-700">Nguyễn Văn Kỹ Thuật</td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Đã giải quyết</span></td>
-                        <td className="px-3.5 py-2.5 text-right text-emerald-700 font-mono font-semibold">Đạt chuẩn SLA</td>
+                      <tr className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap font-mono font-bold text-indigo-600">TCK-1002</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap font-medium text-slate-900">Yêu cầu cài đặt máy in tại tầng 3</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs inline-block">Thiết bị</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 inline-block">P3 Trung bình</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap text-slate-700">Nguyễn Văn Kỹ Thuật</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-block">Đã giải quyết</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap text-right text-emerald-700 font-mono font-semibold">Đạt chuẩn SLA</td>
                       </tr>
-                      <tr className="hover:bg-slate-50/70">
-                        <td className="px-3.5 py-2.5 font-mono font-bold text-indigo-600">TCK-1003</td>
-                        <td className="px-3.5 py-2.5 font-medium text-slate-900">Quên mật khẩu phần mềm kế toán</td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">Tài khoản</span></td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">P2 Cao</span></td>
-                        <td className="px-3.5 py-2.5 text-slate-500 italic">Chưa phân công</td>
-                        <td className="px-3.5 py-2.5"><span className="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Mới tạo</span></td>
-                        <td className="px-3.5 py-2.5 text-right text-slate-700 font-mono font-semibold">Còn 2h 15m</td>
+                      <tr className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap font-mono font-bold text-indigo-600">TCK-1003</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap font-medium text-slate-900">Quên mật khẩu phần mềm kế toán</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs inline-block">Tài khoản</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 inline-block">P2 Cao</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap text-slate-500 italic">Chưa phân công</td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap"><span className="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 inline-block">Mới tạo</span></td>
+                        <td className="px-3.5 py-2.5 align-middle whitespace-nowrap text-right text-slate-700 font-mono font-semibold">Còn 2h 15m</td>
                       </tr>
                     </tbody>
                   </table>
@@ -360,6 +360,70 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
+      {/* WORKFLOW SECTION */}
+      <section id="workflow" className="py-14 sm:py-20 bg-white border-t border-slate-200 scroll-mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <h2 className="text-xs sm:text-sm font-bold text-indigo-600 uppercase tracking-wider">Quy trình xử lý chuẩn</h2>
+            <p className="text-2xl sm:text-3xl font-bold text-slate-900">
+              Vòng đời giải quyết yêu cầu dịch vụ (ITIL)
+            </p>
+            <p className="text-sm text-slate-600">
+              Quy trình chuẩn hóa 4 bước từ khi tiếp nhận đến khi đánh giá chất lượng dịch vụ.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            
+            {/* Step 1 */}
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 hover:border-indigo-300 hover:shadow-sm transition-all group">
+              <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                01
+              </div>
+              <h3 className="text-base font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Tiếp nhận & Tạo Ticket</h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Người dùng gửi yêu cầu qua Portal hoặc Email. Hệ thống tạo mã định danh duy nhất và gửi email xác nhận ngay lập tức.
+              </p>
+            </div>
+
+            {/* Step 2 */}
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 hover:border-indigo-300 hover:shadow-sm transition-all group">
+              <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                02
+              </div>
+              <h3 className="text-base font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">AI Phân loại & Cam kết SLA</h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Trí tuệ nhân tạo nhận diện mức ưu tiên (P1-P4) và nhóm sự cố. Hệ thống tự động kích hoạt đồng hồ đếm ngược SLA giải quyết.
+              </p>
+            </div>
+
+            {/* Step 3 */}
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 hover:border-indigo-300 hover:shadow-sm transition-all group">
+              <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                03
+              </div>
+              <h3 className="text-base font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Phân công & Xử lý sự cố</h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Điều phối viên giao ticket cho kỹ thuật viên phù hợp. Kỹ thuật viên sử dụng AI Copilot và Kho tri thức để xử lý nhanh chóng.
+              </p>
+            </div>
+
+            {/* Step 4 */}
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 hover:border-indigo-300 hover:shadow-sm transition-all group">
+              <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                04
+              </div>
+              <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">Đóng Ticket & Đánh giá</h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Thông báo kết quả giải quyết cho khách hàng, ghi nhận chỉ số SLA đạt chuẩn và lưu lại giải pháp vào thư viện Knowledge Base.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
       {/* 4. ROLES SECTION */}
       <section id="roles" className="py-14 sm:py-20 bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
@@ -441,7 +505,7 @@ export const LandingPage: React.FC = () => {
               loading="lazy"
               decoding="async"
             />
-            <span className="font-semibold text-slate-800">IT Service Desk • Nhóm 10</span>
+            <span className="font-semibold text-slate-800">IT Service Desk</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-5 text-xs sm:text-sm">
             <Link to="/login" className="hover:text-indigo-600 transition-colors py-1">Đăng nhập</Link>
