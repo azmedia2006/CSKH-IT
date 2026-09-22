@@ -35,7 +35,7 @@ async def redoc_html():
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>__APP_NAME__ — API Reference & Developer Portal</title>
+    <title>__APP_NAME__ — API Documentation</title>
     <link rel="icon" type="image/png" href="/avatar/AI_support.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,123 +44,96 @@ async def redoc_html():
       :root {
         --scalar-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         --scalar-font-code: 'JetBrains Mono', monospace;
-        --scalar-color-1: #0f172a;
-        --scalar-color-2: #334155;
-        --scalar-color-3: #64748b;
-        --scalar-color-accent: #6366f1;
-        --scalar-background-1: #ffffff;
-        --scalar-background-2: #f8fafc;
-        --scalar-background-3: #f1f5f9;
-        --scalar-border-color: #e2e8f0;
       }
       * {
         box-sizing: border-box;
-      }
-      body {
         margin: 0;
         padding: 0;
+      }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
         font-family: var(--scalar-font);
-        background: #ffffff;
+        background: #ffffff !important;
         color: #0f172a;
         -webkit-font-smoothing: antialiased;
-        overflow-x: hidden;
       }
 
-      /* Ultra-Polished Light Navbar */
+      /* Integrated Seamless Navbar - Zero gap with Scalar */
       .api-navbar {
         position: sticky;
         top: 0;
-        z-index: 1000;
+        z-index: 9999;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        height: 60px;
-        padding: 0 18px;
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-bottom: 1px solid rgba(226, 232, 240, 0.9);
-        box-shadow: 0 1px 6px rgba(15, 23, 42, 0.03);
+        height: 52px;
+        padding: 0 16px;
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
       }
       @media (min-width: 768px) {
         .api-navbar {
-          padding: 0 32px;
-          height: 64px;
+          padding: 0 24px;
+          height: 54px;
         }
       }
 
       .nav-brand-group {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
       }
       .nav-brand-link {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         text-decoration: none;
       }
       .nav-logo-wrap {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: #4f46e5;
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 3px 12px rgba(99, 102, 241, 0.28);
+        box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
         flex-shrink: 0;
-        transition: transform 0.2s ease;
-      }
-      .nav-brand-link:hover .nav-logo-wrap {
-        transform: scale(1.05);
       }
       .nav-logo-wrap img {
-        width: 22px;
-        height: 22px;
+        width: 18px;
+        height: 18px;
         object-fit: contain;
       }
-      .nav-brand-text {
-        display: flex;
-        flex-direction: column;
-      }
       .nav-title {
-        font-size: 15px;
-        font-weight: 800;
-        letter-spacing: -0.3px;
+        font-size: 14.5px;
+        font-weight: 700;
+        letter-spacing: -0.2px;
         color: #0f172a;
-        line-height: 1.2;
-      }
-      .nav-subtitle {
-        font-size: 11px;
-        font-weight: 500;
-        color: #64748b;
-        display: none;
-      }
-      @media (min-width: 640px) {
-        .nav-subtitle {
-          display: block;
-        }
+        white-space: nowrap;
       }
 
       .nav-version-badge {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 3px 9px;
+        padding: 2px 8px;
         border-radius: 9999px;
         background: #ecfdf5;
         border: 1px solid #a7f3d0;
-        color: #047857;
+        color: #059669;
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 600;
       }
       .version-pulse {
         width: 6px;
         height: 6px;
         border-radius: 50%;
         background: #10b981;
-        box-shadow: 0 0 6px #10b981;
         animation: pulseDot 2s infinite ease-in-out;
       }
       @keyframes pulseDot {
@@ -168,73 +141,74 @@ async def redoc_html():
         50% { opacity: 0.35; transform: scale(0.85); }
       }
 
-      /* Nav Right Links */
       .nav-links-wrap {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
       }
       .nav-action-btn {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 7px 14px;
-        border-radius: 9px;
+        gap: 5px;
+        padding: 5px 12px;
+        border-radius: 7px;
         font-size: 12px;
         font-weight: 600;
         text-decoration: none;
-        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: all 0.15s ease;
         white-space: nowrap;
       }
       .btn-outline-link {
-        background: #ffffff;
+        background: #f8fafc;
         color: #475569;
-        border: 1px solid #cbd5e1;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        border: 1px solid #e2e8f0;
       }
       .btn-outline-link:hover {
-        background: #f8fafc;
+        background: #f1f5f9;
         color: #0f172a;
-        border-color: #94a3b8;
-        transform: translateY(-1px);
       }
       .btn-primary-home {
-        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        background: #4f46e5;
         color: #ffffff;
-        border: none;
-        box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+        border: 1px solid #4338ca;
       }
       .btn-primary-home:hover {
-        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
-        box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
-        transform: translateY(-1px);
+        background: #4338ca;
       }
 
-      /* Hide on small mobile */
-      @media (max-width: 520px) {
+      @media (max-width: 480px) {
         .hide-on-mobile {
           display: none !important;
         }
       }
 
-      /* Smooth Anchor Scroll */
-      html {
-        scroll-behavior: smooth;
+      /* Seamless Scalar container fixes - Eliminate any gaps, margins, or padding shifts */
+      .scalar-api-reference,
+      .scalar-app,
+      #api-reference,
+      main {
+        margin: 0 !important;
+        padding-top: 0 !important;
+      }
+      .scalar-api-reference header,
+      .scalar-api-reference .header {
+        margin-top: 0 !important;
+      }
+      /* Remove double scroll and white gaps */
+      body > div:first-of-type {
+        margin-top: 0 !important;
       }
     </style>
   </head>
-  <body class="light-mode">
-    <!-- Clean Beautiful Top Bar -->
+  <body>
+    <!-- Top Nav -->
     <header class="api-navbar">
       <div class="nav-brand-group">
         <a href="/" class="nav-brand-link" title="Trang chủ">
           <div class="nav-logo-wrap">
             <img src="/avatar/AI_support.png" alt="Logo" onerror="this.src='/avatar/AI_support.svg'" />
           </div>
-          <div class="nav-brand-text">
-            <span class="nav-title">__APP_NAME__ API Portal</span>
-            <span class="nav-subtitle">Enterprise IT Service Desk Documentation</span>
-          </div>
+          <span class="nav-title">__APP_NAME__ API Docs</span>
         </a>
         <span class="nav-version-badge">
           <span class="version-pulse"></span> v__APP_VERSION__
@@ -242,22 +216,19 @@ async def redoc_html():
       </div>
 
       <div class="nav-links-wrap">
-        <a href="__API_PREFIX__/docs" class="nav-action-btn btn-outline-link hide-on-mobile" title="Giao diện Swagger UI">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+        <a href="__API_PREFIX__/docs" class="nav-action-btn btn-outline-link hide-on-mobile" title="Swagger UI">
           <span>Swagger UI</span>
         </a>
-        <a href="__API_PREFIX__/openapi.json" target="_blank" class="nav-action-btn btn-outline-link" title="Xem OpenAPI Spec">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <a href="__API_PREFIX__/openapi.json" target="_blank" class="nav-action-btn btn-outline-link" title="OpenAPI Spec">
           <span>OpenAPI Spec</span>
         </a>
         <a href="/" class="nav-action-btn btn-primary-home">
           <span>Về Trang Chủ</span>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         </a>
       </div>
     </header>
 
-    <!-- High-End Beautiful Interactive Scalar Reference with Purple/Indigo Accent -->
+    <!-- Scalar API Reference without top spacing gaps -->
     <script
       id="api-reference"
       data-url="__API_PREFIX__/openapi.json"
@@ -276,8 +247,8 @@ async def redoc_html():
       }'></script>
     <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
 
-    <!-- Deep-linking script for #tag/users etc. -->
     <script>
+      // Clean smooth scroll to hash
       window.addEventListener("DOMContentLoaded", () => {
         if (window.location.hash) {
           const targetHash = window.location.hash;
@@ -286,7 +257,7 @@ async def redoc_html():
             if (el) {
               el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
-          }, 800);
+          }, 600);
         }
       });
     </script>
