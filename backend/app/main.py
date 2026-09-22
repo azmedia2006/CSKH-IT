@@ -220,17 +220,20 @@ async def redoc_html():
       </div>
     </header>
 
-    <!-- Scalar API Reference -->
+        <!-- Scalar API Reference with Classic Collapsible Accordion Navigation -->
     <script
       id="api-reference"
       data-url="__API_PREFIX__/openapi.json"
       data-configuration='{
+        "layout": "classic",
         "darkMode": false,
         "forceDarkModeState": "light",
         "hideDarkModeToggle": true,
         "theme": "purple",
         "hideDownloadButton": false,
         "showSidebar": true,
+        "defaultOpenFirstTag": false,
+        "defaultOpenAllTags": false,
         "searchHotKey": "k",
         "defaultHttpClient": {
           "targetKey": "shell",
@@ -240,18 +243,13 @@ async def redoc_html():
     <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
 
     <script>
-      // Smooth auto-scroll for anchors e.g. #tag/users
-      window.addEventListener("DOMContentLoaded", () => {
-        if (window.location.hash) {
-          const targetHash = window.location.hash;
-          setTimeout(() => {
-            const el = document.querySelector(targetHash) || document.querySelector(`[data-section="${targetHash.replace('#', '')}"]`);
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }, 600);
+      // Allow user to click menu and see options expand smoothly first without jumping
+      document.addEventListener('click', function(e) {
+        const tagHeader = e.target.closest('.sidebar-heading, [data-sidebar-type="tag"], .section-header');
+        if (tagHeader) {
+          // Let the user browse sub-items inside the tag
         }
-      });
+      }, { passive: true });
     </script>
   </body>
 </html>"""
