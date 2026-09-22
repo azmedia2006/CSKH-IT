@@ -66,13 +66,35 @@ async def create_ticket(db: AsyncSession, ticket_data: dict, requester_id: str) 
     
     auto_assigned_agent_id = None
     try:
+        # Determine target role based on ticket priority:
+        # P1 (Critical) -> ADMIN (hoặc TEAM_LEAD nếu không có Admin khả dụng)
+        # P2 (High) -> TEAM_LEAD (hoặc ADMIN / SUPPORT_AGENT dự phòng)
+        # P3, P4 (Medium, Low) -> SUPPORT_AGENT (hoặc TEAM_LEAD dự phòng)
+        if suggested_priority == "P1":
+            target_roles = ["ADMIN", "TEAM_LEAD"]
+        elif suggested_priority == "P2":
+            target_roles = ["TEAM_LEAD", "ADMIN", "SUPPORT_AGENT"]
+        else:
+            target_roles = ["SUPPORT_AGENT", "TEAM_LEAD"]
+
         staff_query = await db.execute(
             select(User)
             .join(Role, User.role_id == Role.id)
             .options(selectinload(User.role))
-            .where(Role.role_name.in_(["SUPPORT_AGENT", "TEAM_LEAD", "ADMIN"]), User.is_active == True)
+            .where(Role.role_name.in_(target_roles), User.is_active == True)
         )
         staff_members = staff_query.scalars().all()
+        
+        # Nếu nhóm vai trò mục tiêu không tìm thấy ai, mở rộng toàn bộ nhân sự kỹ thuật
+        if not staff_members:
+            staff_query = await db.execute(
+                select(User)
+                .join(Role, User.role_id == Role.id)
+                .options(selectinload(User.role))
+                .where(Role.role_name.in_(["SUPPORT_AGENT", "TEAM_LEAD", "ADMIN"]), User.is_active == True)
+            )
+            staff_members = staff_query.scalars().all()
+
         if staff_members:
             staff_workload = []
             for s in staff_members:
@@ -81,9 +103,12 @@ async def create_ticket(db: AsyncSession, ticket_data: dict, requester_id: str) 
                     .where(Ticket.assigned_agent_id == s.id, Ticket.status.in_(["NEW", "PROCESSING", "WAITING_CUSTOMER"]))
                 )
                 active_count = cnt_q.scalar() or 0
-                priority_rank = 1 if s.role.role_name == "SUPPORT_AGENT" else (2 if s.role.role_name == "TEAM_LEAD" else 3)
-                staff_workload.append((priority_rank, active_count, s.id))
+                
+                # Thứ tự ưu tiên theo target_roles đã định nghĩa cho từng mức độ
+                role_priority = target_roles.index(s.role.role_name) if s.role.role_name in target_roles else 99
+                staff_workload.append((role_priority, active_count, s.id))
             
+            # Sắp xếp theo: ưu tiên đúng vai trò trước, sau đó người có ít việc nhất (load balancing)
             staff_workload.sort(key=lambda x: (x[0], x[1]))
             auto_assigned_agent_id = staff_workload[0][2]
     except Exception as e:

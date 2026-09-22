@@ -1,10 +1,22 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { ticketApi } from '../services/ticketApi';
 import { Send, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 
 export const CreateTicketPage = () => {
+  const user = (() => {
+    try {
+      const stored = localStorage.getItem('user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  if (user && user.role_name !== 'REQUESTER') {
+    return <Navigate to="/tickets" replace />;
+  }
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');

@@ -486,16 +486,18 @@ export const KnowledgePage = () => {
                     {aiAnswer}
                   </p>
 
-                  <div className="pt-2 border-t border-indigo-100/80 flex items-center justify-between text-xs">
-                    <span className="text-slate-500 text-[11px]">Chưa giải quyết được sự cố?</span>
-                    <Link
-                      to="/tickets/new"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-                    >
-                      <span>Tạo ticket hỗ trợ kỹ thuật</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
+                  {isRequester && (
+                    <div className="pt-2 border-t border-indigo-100/80 flex items-center justify-between text-xs">
+                      <span className="text-slate-500 text-[11px]">Chưa giải quyết được sự cố?</span>
+                      <Link
+                        to="/tickets/new"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                      >
+                        <span>Tạo ticket hỗ trợ kỹ thuật</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
