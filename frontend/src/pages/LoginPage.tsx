@@ -1,3 +1,4 @@
+import { formatErrorMessage } from '../utils/formatError';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
@@ -50,7 +51,7 @@ export const LoginPage = () => {
           })
           .catch((err: any) => {
             console.error('Google One Tap login error:', err);
-            setError(err.response?.data?.detail || 'Đăng nhập Google thất bại.');
+            setError(formatErrorMessage(err, 'Đăng nhập Google thất bại.'));
           })
           .finally(() => {
             setIsGoogleLoggingIn(false);
@@ -107,7 +108,7 @@ export const LoginPage = () => {
         })
         .catch((err: any) => {
           console.error('Google login error:', err);
-          setError(err.response?.data?.detail || 'Đăng nhập Google thất bại. Vui lòng thử lại.');
+          setError(formatErrorMessage(err, 'Đăng nhập Google thất bại. Vui lòng thử lại.'));
         })
         .finally(() => {
           setIsGoogleLoggingIn(false);
@@ -167,7 +168,7 @@ export const LoginPage = () => {
         })
         .catch((err: any) => {
           console.error('Google login error:', err);
-          setError(err.response?.data?.detail || 'Đăng nhập Google thất bại. Vui lòng thử lại.');
+          setError(formatErrorMessage(err, 'Đăng nhập Google thất bại. Vui lòng thử lại.'));
         })
         .finally(() => {
           setIsGoogleLoggingIn(false);
@@ -209,7 +210,7 @@ export const LoginPage = () => {
     },
     onError: (err: any) => {
       console.error('Login error:', err);
-      setError(err.response?.data?.detail || 'Email hoặc mật khẩu không chính xác.');
+      setError(formatErrorMessage(err, 'Email hoặc mật khẩu không chính xác.'));
     }
   });
 

@@ -1,3 +1,4 @@
+import { formatErrorMessage } from '../utils/formatError';
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate } from 'react-router-dom';
@@ -137,7 +138,7 @@ export const CustomersPage = () => {
       showToast('Đã thêm người dùng mới thành công!');
     },
     onError: (err: any) => {
-      showToast(err.response?.data?.detail || 'Thêm người dùng thất bại', 'error');
+      showToast(formatErrorMessage(err, 'Thêm người dùng thất bại'), 'error');
     }
   });
 
@@ -155,7 +156,7 @@ export const CustomersPage = () => {
       showToast('Cập nhật thông tin người dùng thành công!');
     },
     onError: (err: any) => {
-      showToast(err.response?.data?.detail || 'Cập nhật thất bại', 'error');
+      showToast(formatErrorMessage(err, 'Cập nhật thất bại'), 'error');
     }
   });
 
@@ -170,7 +171,7 @@ export const CustomersPage = () => {
       showToast('Đã xóa người dùng khỏi hệ thống.');
     },
     onError: (err: any) => {
-      showToast(err.response?.data?.detail || 'Xóa người dùng thất bại', 'error');
+      showToast(formatErrorMessage(err, 'Xóa người dùng thất bại'), 'error');
     }
   });
 

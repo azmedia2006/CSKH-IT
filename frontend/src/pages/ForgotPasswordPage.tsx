@@ -1,3 +1,4 @@
+import { formatErrorMessage } from '../utils/formatError';
 ﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
@@ -108,7 +109,7 @@ export const ForgotPasswordPage = () => {
     },
     onError: (err: any) => {
       console.error('Forgot password error:', err);
-      setError(err.response?.data?.detail || 'Không tìm thấy tài khoản với email này.');
+      setError(formatErrorMessage(err, 'Không tìm thấy tài khoản với email này.'));
     }
   });
 
@@ -126,7 +127,7 @@ export const ForgotPasswordPage = () => {
     },
     onError: (err: any) => {
       console.error('Verify OTP error:', err);
-      setError(err.response?.data?.detail || 'Mã xác nhận OTP không đúng hoặc đã hết hạn.');
+      setError(formatErrorMessage(err, 'Mã xác nhận OTP không đúng hoặc đã hết hạn.'));
     }
   });
 
@@ -142,7 +143,7 @@ export const ForgotPasswordPage = () => {
     },
     onError: (err: any) => {
       console.error('Reset password error:', err);
-      setError(err.response?.data?.detail || 'Không thể đặt lại mật khẩu. Vui lòng kiểm tra lại thông tin.');
+      setError(formatErrorMessage(err, 'Không thể đặt lại mật khẩu. Vui lòng kiểm tra lại thông tin.'));
     }
   });
 

@@ -1,3 +1,4 @@
+import { formatErrorMessage } from '../utils/formatError';
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { Layout } from '../components/Layout';
@@ -38,7 +39,7 @@ export const CreateTicketPage = () => {
     } catch (error: any) {
       console.error('Failed to create ticket', error);
       const detail = error.response?.data?.detail;
-      const msg = typeof detail === 'string' ? detail : 'Tạo ticket thất bại. Vui lòng kiểm tra lại thông tin và thử lại.';
+      const msg = formatErrorMessage(error, 'Tạo ticket thất bại. Vui lòng kiểm tra lại thông tin và thử lại.');
       setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);

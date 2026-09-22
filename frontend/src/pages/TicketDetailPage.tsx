@@ -1,3 +1,4 @@
+import { formatErrorMessage } from '../utils/formatError';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -226,7 +227,7 @@ export const TicketDetailPage = () => {
       }, 100);
     },
     onError: (err: any) => {
-      setErrorNotice(err.response?.data?.detail || 'Lỗi khi gửi phản hồi.');
+      setErrorNotice(formatErrorMessage(err, 'Lỗi khi gửi phản hồi.'));
       setTimeout(() => setErrorNotice(null), 4000);
     }
   });
@@ -301,7 +302,7 @@ export const TicketDetailPage = () => {
       setTimeout(() => setSuccessNotice(null), 3000);
     },
     onError: (err: any) => {
-      setErrorNotice(err.response?.data?.detail || 'Lỗi khi cập nhật ticket.');
+      setErrorNotice(formatErrorMessage(err, 'Lỗi khi cập nhật ticket.'));
       setTimeout(() => setErrorNotice(null), 4000);
     }
   });

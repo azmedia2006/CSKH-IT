@@ -1,3 +1,4 @@
+import { formatErrorMessage } from '../utils/formatError';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
@@ -48,7 +49,7 @@ export const RegisterPage = () => {
       })
       .catch((err: any) => {
         console.error('Google register error:', err);
-        setError(err.response?.data?.detail || 'Đăng ký bằng Google không thành công. Vui lòng thử lại.');
+        setError(formatErrorMessage(err, 'Đăng ký bằng Google không thành công. Vui lòng thử lại.'));
       })
       .finally(() => {
         setIsGoogleRegistering(false);
@@ -158,7 +159,7 @@ export const RegisterPage = () => {
     },
     onError: (err: any) => {
       console.error('Registration error:', err);
-      setError(err.response?.data?.detail || 'Đăng ký không thành công. Vui lòng thử lại.');
+      setError(formatErrorMessage(err, 'Đăng ký không thành công. Vui lòng thử lại.'));
     }
   });
 
