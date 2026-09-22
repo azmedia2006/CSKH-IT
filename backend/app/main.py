@@ -34,8 +34,8 @@ async def redoc_html():
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>__APP_NAME__ — API Documentation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>__APP_NAME__ — API Docs</title>
     <link rel="icon" type="image/png" href="/avatar/AI_support.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,16 +52,17 @@ async def redoc_html():
       }
       html, body {
         width: 100%;
-        height: 100%;
+        min-height: 100%;
         margin: 0 !important;
         padding: 0 !important;
         font-family: var(--scalar-font);
         background: #ffffff !important;
         color: #0f172a;
         -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
       }
 
-      /* Integrated Seamless Navbar - Zero gap with Scalar */
+      /* Clean, Pleasant, 100% Mobile-Proof Header */
       .api-navbar {
         position: sticky;
         top: 0;
@@ -69,166 +70,157 @@ async def redoc_html():
         display: flex;
         align-items: center;
         justify-content: space-between;
-        height: 52px;
-        padding: 0 16px;
+        height: 48px;
+        padding: 0 14px;
         background: #ffffff;
         border-bottom: 1px solid #e2e8f0;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        flex-wrap: nowrap;
       }
       @media (min-width: 768px) {
         .api-navbar {
+          height: 52px;
           padding: 0 24px;
-          height: 54px;
         }
       }
 
-      .nav-brand-group {
+      .nav-left {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
+        min-width: 0;
       }
       .nav-brand-link {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         text-decoration: none;
+        min-width: 0;
       }
-      .nav-logo-wrap {
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
-        background: #4f46e5;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+      /* Clean, Soft, Eye-Friendly Logo (No harsh glowing neon or deep harsh purple boxes) */
+      .nav-logo-img {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        object-fit: contain;
         flex-shrink: 0;
       }
-      .nav-logo-wrap img {
-        width: 18px;
-        height: 18px;
-        object-fit: contain;
-      }
-      .nav-title {
-        font-size: 14.5px;
+      .nav-brand-title {
+        font-size: 13.5px;
         font-weight: 700;
+        color: #1e293b;
         letter-spacing: -0.2px;
-        color: #0f172a;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      @media (min-width: 768px) {
+        .nav-logo-img {
+          width: 28px;
+          height: 28px;
+        }
+        .nav-brand-title {
+          font-size: 14.5px;
+        }
       }
 
-      .nav-version-badge {
-        display: inline-flex;
+      /* Version Tag - Hidden on small mobile to prevent overlap */
+      .nav-ver-tag {
+        display: none;
         align-items: center;
-        gap: 5px;
-        padding: 2px 8px;
+        gap: 4px;
+        padding: 2px 7px;
         border-radius: 9999px;
-        background: #ecfdf5;
-        border: 1px solid #a7f3d0;
-        color: #059669;
-        font-size: 11px;
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 10.5px;
         font-weight: 600;
+        flex-shrink: 0;
       }
-      .version-pulse {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #10b981;
-        animation: pulseDot 2s infinite ease-in-out;
-      }
-      @keyframes pulseDot {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.35; transform: scale(0.85); }
+      @media (min-width: 640px) {
+        .nav-ver-tag {
+          display: inline-flex;
+        }
       }
 
-      .nav-links-wrap {
+      /* Right Actions - Never wrap, perfectly sized for mobile touch */
+      .nav-right {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
+        flex-shrink: 0;
       }
-      .nav-action-btn {
+      .nav-btn {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 5px 12px;
-        border-radius: 7px;
-        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 11.5px;
         font-weight: 600;
         text-decoration: none;
-        transition: all 0.15s ease;
         white-space: nowrap;
+        transition: background 0.15s ease;
       }
-      .btn-outline-link {
+      .btn-swagger {
+        display: none;
         background: #f8fafc;
         color: #475569;
         border: 1px solid #e2e8f0;
       }
-      .btn-outline-link:hover {
+      .btn-swagger:hover {
         background: #f1f5f9;
         color: #0f172a;
       }
-      .btn-primary-home {
-        background: #4f46e5;
-        color: #ffffff;
-        border: 1px solid #4338ca;
-      }
-      .btn-primary-home:hover {
-        background: #4338ca;
-      }
-
-      @media (max-width: 480px) {
-        .hide-on-mobile {
-          display: none !important;
+      @media (min-width: 640px) {
+        .btn-swagger {
+          display: inline-flex;
         }
       }
 
-      /* Seamless Scalar container fixes - Eliminate any gaps, margins, or padding shifts */
+      .btn-home {
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+      }
+      .btn-home:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+
+      /* Scalar Mobile Zero-Distortion Tweaks */
       .scalar-api-reference,
       .scalar-app,
       #api-reference,
       main {
         margin: 0 !important;
-        padding-top: 0 !important;
-      }
-      .scalar-api-reference header,
-      .scalar-api-reference .header {
-        margin-top: 0 !important;
-      }
-      /* Remove double scroll and white gaps */
-      body > div:first-of-type {
-        margin-top: 0 !important;
+        padding: 0 !important;
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
       }
     </style>
   </head>
   <body>
-    <!-- Top Nav -->
+    <!-- Clean, Eye-Friendly, Non-Intrusive Navbar -->
     <header class="api-navbar">
-      <div class="nav-brand-group">
-        <a href="/" class="nav-brand-link" title="Trang chủ">
-          <div class="nav-logo-wrap">
-            <img src="/avatar/AI_support.png" alt="Logo" onerror="this.src='/avatar/AI_support.svg'" />
-          </div>
-          <span class="nav-title">__APP_NAME__ API Docs</span>
+      <div class="nav-left">
+        <a href="/" class="nav-brand-link" title="Về trang chủ">
+          <img src="/avatar/AI_support.png" alt="Logo" class="nav-logo-img" onerror="this.src='/avatar/AI_support.svg'" />
+          <span class="nav-brand-title">__APP_NAME__ API</span>
         </a>
-        <span class="nav-version-badge">
-          <span class="version-pulse"></span> v__APP_VERSION__
-        </span>
+        <span class="nav-ver-tag">v__APP_VERSION__</span>
       </div>
 
-      <div class="nav-links-wrap">
-        <a href="__API_PREFIX__/docs" class="nav-action-btn btn-outline-link hide-on-mobile" title="Swagger UI">
-          <span>Swagger UI</span>
+      <div class="nav-right">
+        <a href="__API_PREFIX__/docs" class="nav-btn btn-swagger" title="Swagger UI">
+          <span>Swagger</span>
         </a>
-        <a href="__API_PREFIX__/openapi.json" target="_blank" class="nav-action-btn btn-outline-link" title="OpenAPI Spec">
-          <span>OpenAPI Spec</span>
-        </a>
-        <a href="/" class="nav-action-btn btn-primary-home">
-          <span>Về Trang Chủ</span>
+        <a href="/" class="nav-btn btn-home" title="Trang chủ">
+          <span>Trang Chủ</span>
         </a>
       </div>
     </header>
 
-    <!-- Scalar API Reference without top spacing gaps -->
+    <!-- Scalar API Reference -->
     <script
       id="api-reference"
       data-url="__API_PREFIX__/openapi.json"
@@ -248,7 +240,7 @@ async def redoc_html():
     <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
 
     <script>
-      // Clean smooth scroll to hash
+      // Smooth auto-scroll for anchors e.g. #tag/users
       window.addEventListener("DOMContentLoaded", () => {
         if (window.location.hash) {
           const targetHash = window.location.hash;
