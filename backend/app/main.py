@@ -35,7 +35,7 @@ async def redoc_html():
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>__APP_NAME__ — API Docs</title>
+    <title>__APP_NAME__ — API Reference</title>
     <link rel="icon" type="image/png" href="/avatar/AI_support.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,10 +59,9 @@ async def redoc_html():
         background: #ffffff !important;
         color: #0f172a;
         -webkit-font-smoothing: antialiased;
-        overflow-x: hidden;
       }
 
-      /* Clean, Pleasant, 100% Mobile-Proof Header */
+      /* Clean Top Navigation Bar */
       .api-navbar {
         position: sticky;
         top: 0;
@@ -71,7 +70,7 @@ async def redoc_html():
         align-items: center;
         justify-content: space-between;
         height: 48px;
-        padding: 0 14px;
+        padding: 0 16px;
         background: #ffffff;
         border-bottom: 1px solid #e2e8f0;
         flex-wrap: nowrap;
@@ -96,7 +95,6 @@ async def redoc_html():
         text-decoration: none;
         min-width: 0;
       }
-      /* Clean, Soft, Eye-Friendly Logo (No harsh glowing neon or deep harsh purple boxes) */
       .nav-logo-img {
         width: 26px;
         height: 26px;
@@ -105,7 +103,7 @@ async def redoc_html():
         flex-shrink: 0;
       }
       .nav-brand-title {
-        font-size: 13.5px;
+        font-size: 14px;
         font-weight: 700;
         color: #1e293b;
         letter-spacing: -0.2px;
@@ -119,11 +117,10 @@ async def redoc_html():
           height: 28px;
         }
         .nav-brand-title {
-          font-size: 14.5px;
+          font-size: 15px;
         }
       }
 
-      /* Version Tag - Hidden on small mobile to prevent overlap */
       .nav-ver-tag {
         display: none;
         align-items: center;
@@ -142,20 +139,19 @@ async def redoc_html():
         }
       }
 
-      /* Right Actions - Never wrap, perfectly sized for mobile touch */
       .nav-right {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         flex-shrink: 0;
       }
       .nav-btn {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 5px 10px;
+        padding: 5px 11px;
         border-radius: 6px;
-        font-size: 11.5px;
+        font-size: 12px;
         font-weight: 600;
         text-decoration: none;
         white-space: nowrap;
@@ -187,25 +183,21 @@ async def redoc_html():
         color: #0f172a;
       }
 
-      /* Scalar Mobile Zero-Distortion Tweaks */
-      .scalar-api-reference,
-      .scalar-app,
-      #api-reference,
-      main {
-        margin: 0 !important;
-        padding: 0 !important;
-        max-width: 100vw !important;
-        overflow-x: hidden !important;
+      /* Ensure Sidebar and its elements are 100% visible and beautifully spaced */
+      .scalar-api-reference {
+        --scalar-sidebar-width: 270px;
+      }
+      .sidebar {
+        display: block !important;
       }
     </style>
   </head>
   <body>
-    <!-- Clean, Eye-Friendly, Non-Intrusive Navbar -->
     <header class="api-navbar">
       <div class="nav-left">
         <a href="/" class="nav-brand-link" title="Về trang chủ">
           <img src="/avatar/AI_support.png" alt="Logo" class="nav-logo-img" onerror="this.src='/avatar/AI_support.svg'" />
-          <span class="nav-brand-title">__APP_NAME__ API</span>
+          <span class="nav-brand-title">__APP_NAME__ API Docs</span>
         </a>
         <span class="nav-ver-tag">v__APP_VERSION__</span>
       </div>
@@ -220,20 +212,20 @@ async def redoc_html():
       </div>
     </header>
 
-        <!-- Scalar API Reference with Classic Collapsible Accordion Navigation -->
+    <!-- Modern Interactive Reference with Full Sidebar and Expanded Tags for Easy Selection -->
     <script
       id="api-reference"
       data-url="__API_PREFIX__/openapi.json"
       data-configuration='{
-        "layout": "classic",
+        "layout": "modern",
         "darkMode": false,
         "forceDarkModeState": "light",
         "hideDarkModeToggle": true,
         "theme": "purple",
         "hideDownloadButton": false,
         "showSidebar": true,
-        "defaultOpenFirstTag": false,
-        "defaultOpenAllTags": false,
+        "defaultOpenFirstTag": true,
+        "defaultOpenAllTags": true,
         "searchHotKey": "k",
         "defaultHttpClient": {
           "targetKey": "shell",
@@ -241,16 +233,6 @@ async def redoc_html():
         }
       }'></script>
     <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
-
-    <script>
-      // Allow user to click menu and see options expand smoothly first without jumping
-      document.addEventListener('click', function(e) {
-        const tagHeader = e.target.closest('.sidebar-heading, [data-sidebar-type="tag"], .section-header');
-        if (tagHeader) {
-          // Let the user browse sub-items inside the tag
-        }
-      }, { passive: true });
-    </script>
   </body>
 </html>"""
     html_content = template.replace("__APP_NAME__", settings.APP_NAME).replace("__APP_VERSION__", settings.APP_VERSION).replace("__API_PREFIX__", settings.API_V1_PREFIX)
