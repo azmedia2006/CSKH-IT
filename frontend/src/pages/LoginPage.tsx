@@ -82,6 +82,14 @@ export const LoginPage = () => {
     return () => {
       clearInterval(interval);
       clearTimeout(timeout);
+      try {
+        const google = (window as any).google;
+        if (google?.accounts?.id?.cancel) {
+          google.accounts.id.cancel();
+        }
+      } catch (e) {
+        // ignore
+      }
     };
   }, [googleConfig, navigate]);
 
