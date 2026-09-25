@@ -183,13 +183,6 @@ async def get_available_repos():
                 "default_branch": "main",
                 "description": "Kho mã nguồn chính của hệ thống Service Desk & AI Chatbot CSKH",
                 "url": "https://github.com/azmedia2006/CSKH-IT"
-            },
-            {
-                "id": "azmedia2006/DevSquad",
-                "name": "Dự Án DevSquad TMS",
-                "default_branch": "Develop",
-                "description": "Hệ thống quản lý đào tạo Training Management System",
-                "url": "https://github.com/azmedia2006/DevSquad"
             }
         ]
     }

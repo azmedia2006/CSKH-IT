@@ -304,25 +304,12 @@ export const CommitsPage: React.FC = () => {
               Theo dõi trực quan mọi bước phát triển, tính năng mới ra mắt, và các bản vá lỗi được đẩy lên mã nguồn GitHub.
             </p>
 
-            {/* Quick Repo Switcher */}
-            <div className="pt-2 flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-400 font-medium">Kho lưu trữ:</span>
-              {(reposData?.repos || [
-                { id: 'azmedia2006/CSKH-IT', name: 'CSKH-IT (Chính)', default_branch: 'main' },
-                { id: 'azmedia2006/DevSquad', name: 'DevSquad (TMS)', default_branch: 'Develop' }
-              ]).map((repo) => (
-                <button
-                  key={repo.id}
-                  onClick={() => handleRepoChange(repo.id)}
-                  className={`text-xs px-3 py-1.5 rounded-xl font-semibold cursor-pointer transition-all ${
-                    selectedRepo === repo.id
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : 'bg-white/10 hover:bg-white/15 text-slate-200'
-                  }`}
-                >
-                  {repo.name}
-                </button>
-              ))}
+            {/* Repository Info Badge */}
+            <div className="pt-2 flex items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-slate-200 text-xs font-semibold">
+                <Code2 className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Kho mã nguồn: azmedia2006/CSKH-IT</span>
+              </div>
             </div>
           </div>
 
