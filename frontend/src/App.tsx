@@ -15,6 +15,7 @@ import SettingsPage from './pages/SettingsPage';
 import KnowledgePage from './pages/KnowledgePage';
 import FaqPage from './pages/FaqPage';
 import ProfilePage from './pages/ProfilePage';
+import CommitsPage from './pages/CommitsPage';
 
 const queryClient = new QueryClient();
 
@@ -121,6 +122,7 @@ function App() {
           <Routes>
             {/* Public Landing Page */}
             <Route path="/" element={<LandingPage />} />
+            <Route path="/commits" element={<CommitsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />

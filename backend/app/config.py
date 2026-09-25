@@ -61,6 +61,10 @@ class Settings(BaseSettings):
     CUSTOMER_REMINDER_HOURS: int = 48
     CUSTOMER_AUTO_CLOSE_HOURS: int = 72
 
+    # GitHub Integration
+    GITHUB_TOKEN: str | None = None
+    GITHUB_DEFAULT_REPO: str = "azmedia2006/CSKH-IT"
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 

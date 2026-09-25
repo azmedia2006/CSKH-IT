@@ -42,6 +42,10 @@ export const LandingPage: React.FC = () => {
             <a href="#features" className="hover:text-indigo-600 transition-colors py-2">Tính năng chính</a>
             <a href="#workflow" className="hover:text-indigo-600 transition-colors py-2">Quy trình xử lý</a>
             <a href="#roles" className="hover:text-indigo-600 transition-colors py-2">Phân quyền</a>
+            <Link to="/commits" className="hover:text-indigo-600 transition-colors py-2 flex items-center gap-1.5 font-semibold text-indigo-600">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Lộ trình & Commits</span>
+            </Link>
             <a 
               href="/api/v1/docs" 
               target="_blank" 
