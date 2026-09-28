@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Ticket as TicketIcon, Users, Settings, Globe, 
   Bell, Search, Menu, LogOut, Plus, AlertCircle, CheckCircle2,
   X, BookOpen, User as UserIcon, ChevronDown, PanelLeftClose, PanelLeftOpen,
-  HelpCircle, GitCommit
+  HelpCircle, GitCommit, Terminal
 } from 'lucide-react';
 import { authApi } from '../services/authApi';
 import { FloatingChatWidget } from './FloatingChatWidget';
@@ -100,6 +100,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         { path: '/knowledge', label: 'Kho tri thức', icon: BookOpen },
         { path: '/faq', label: 'Hỏi đáp & FAQ', icon: HelpCircle },
         { path: '/commits', label: 'Lộ trình & Commits', icon: GitCommit },
+        { path: '/cmd', label: 'Terminal & AI', icon: Terminal },
       ]
     : [
         { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -108,6 +109,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         { path: '/knowledge', label: 'Kho tri thức', icon: BookOpen },
         { path: '/faq', label: 'Hỏi đáp & FAQ', icon: HelpCircle },
         { path: '/commits', label: 'Lộ trình & Commits', icon: GitCommit },
+        { path: '/cmd', label: 'Terminal & AI', icon: Terminal },
         { path: '/settings', label: 'Cài đặt AI & SLA', icon: Settings },
       ];
 
